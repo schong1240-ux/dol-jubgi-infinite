@@ -118,88 +118,77 @@
   .stage-head span{font-size:12px;color:var(--cream-dim);font-weight:700;text-align:right;
     text-shadow:0 1px 3px rgba(8,6,18,.9)}
 
-  /* 스테이지 지도: 밤 강물 위에 납작한 징검돌이 완만하게 이어진다.
-     한 화면에 스테이지 열 개쯤 보이고, 아래로 스크롤하면 강이 끝없이 이어진다.
-     물결 무늬가 천천히 아래로 흘러 강물을 건너는 느낌을 낸다 */
+  /* 스테이지 지도: 한옥 배경 위에 흑백 바둑돌 징검다리가 넓게 지그재그로 이어진다.
+     한 화면에 스테이지 열 개쯤 보이고, 아래로 스크롤하면 끝없이 이어진다.
+     지도 배경은 반투명이라 뒤의 한옥 마루·보름달·등불이 그대로 비친다 */
   .stage-map{position:relative;flex:1;min-height:196px;margin-top:2px;border-radius:24px;
     overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch;scrollbar-width:thin;
     scrollbar-color:rgba(242,176,74,.65) rgba(20,16,40,.35);
-    background:
-      radial-gradient(ellipse 190px 64px at 78% -2%,rgba(255,237,184,.30),transparent 70%),
-      linear-gradient(90deg,rgba(74,54,28,.92) 0,rgba(74,54,28,.5) 11px,transparent 28px,
-        transparent calc(100% - 28px),rgba(74,54,28,.5) calc(100% - 11px),rgba(74,54,28,.92) 100%),
-      radial-gradient(ellipse 34px 13px at 50% 118%,transparent 62%,rgba(185,228,235,.20) 68%,transparent 76%),
-      radial-gradient(ellipse 34px 13px at 50% 118%,transparent 62%,rgba(185,228,235,.14) 68%,transparent 76%),
-      repeating-linear-gradient(179deg,transparent 0 25px,rgba(170,220,228,.06) 25px 27px,transparent 27px 53px),
-      linear-gradient(180deg,rgba(23,58,82,.94) 0%,rgba(27,74,90,.94) 46%,rgba(19,56,76,.96) 100%);
-    background-size:100% 100%,100% 100%,78px 39px,78px 39px,auto,100% 100%;
-    background-position:0 0,0 0,0 0,39px 20px,0 0,0 0;
-    animation:river-flow 8s linear infinite;
+    background:linear-gradient(180deg,rgba(22,18,44,.58) 0%,rgba(22,18,44,.34) 38%,
+      rgba(34,22,12,.42) 100%);
     border:2.5px solid rgba(168,127,62,.8);
-    box-shadow:inset 0 0 44px rgba(4,20,32,.55),0 10px 22px rgba(8,6,18,.5)}
-  @keyframes river-flow{
-    to{background-position:0 0,0 0,0 39px,39px 59px,0 53px,0 0}}
+    box-shadow:inset 0 0 44px rgba(10,8,24,.5),0 10px 22px rgba(8,6,18,.5)}
   .stage-map::-webkit-scrollbar{width:7px}
   .stage-map::-webkit-scrollbar-track{background:rgba(20,16,40,.35);border-radius:99px}
   .stage-map::-webkit-scrollbar-thumb{background:rgba(242,176,74,.65);border-radius:99px}
   .map-inner{position:relative;width:100%}
   .stage-map .path-svg{position:absolute;left:0;top:0;width:100%;z-index:1;pointer-events:none}
   .map-deco{position:absolute;pointer-events:none;opacity:.95;z-index:1}
-  /* 현재 스테이지 징검돌 위에 서 있는 내 캐릭터 */
+  /* 현재 스테이지 바둑돌 위에 서 있는 내 캐릭터 */
   .map-char{position:absolute;z-index:6;width:50px;height:74px;pointer-events:none;
-    transform:translate(-50%,-96%);filter:drop-shadow(0 6px 7px rgba(4,18,28,.55))}
+    transform:translate(-50%,-96%);filter:drop-shadow(0 6px 7px rgba(8,6,18,.55))}
   .map-char img{width:100%;height:100%;object-fit:contain;object-position:bottom center;
     animation:char-bob .65s ease-in-out infinite alternate}
   .map-char.hopping img{animation:none}
-  /* 납작한 강 징검돌: 한 화면에 열 개쯤 보이게 촘촘히, 규칙 이름은 돌 옆에 붙인다 */
-  .stage-node{position:absolute;transform:translate(-50%,-50%);width:66px;height:46px;
+  /* 둥근 바둑돌 징검다리: 흑돌·백돌이 번갈아 놓이고, 규칙 이름은 돌 아래에 붙인다.
+     좌우로 넓게 오가므로 아래 이름표가 다음 돌과 겹치지 않는다 */
+  .stage-node{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;
     z-index:3;padding:0}
-  .stage-node .orb{position:relative;width:62px;height:41px;margin:2px auto 0;
-    border-radius:47% 53% 55% 45%/62% 66% 34% 38%;
-    display:grid;place-items:center;transform:rotate(var(--rot,0deg));
-    font-family:"Jua",sans-serif;font-size:20px;color:#33291b;
-    text-shadow:0 1px 0 rgba(255,255,255,.55);
-    background:
-      radial-gradient(ellipse 55% 42% at 34% 24%,rgba(255,255,255,.72),transparent 70%),
-      radial-gradient(circle at 73% 66%,rgba(88,78,60,.30) 0 3px,transparent 4px),
-      radial-gradient(circle at 23% 72%,rgba(88,78,60,.24) 0 2.5px,transparent 3.5px),
-      radial-gradient(circle at 60% 30%,rgba(255,255,255,.28) 0 2px,transparent 3px),
-      linear-gradient(165deg,var(--c1),var(--c2));
-    border:2px solid rgba(238,248,242,.55);
-    box-shadow:inset 0 -7px 9px rgba(40,36,28,.38),inset 0 3px 5px rgba(255,255,255,.5),
-      0 4px 0 rgba(50,44,34,.88),0 9px 14px rgba(4,18,28,.55),
-      0 0 0 5px rgba(190,230,235,.15),0 0 0 11px rgba(190,230,235,.07);
+  .stage-node .orb{position:relative;width:54px;height:54px;margin:2px auto 0;
+    border-radius:50%;display:grid;place-items:center;
+    font-family:"Jua",sans-serif;font-size:21px;
     transition:transform .12s}
-  .stage-node:active .orb{transform:rotate(var(--rot,0deg)) translateY(3px) scale(.96)}
-  .stage-node .cnt{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;z-index:2;
-    font-size:10px;font-weight:900;color:#eaf6f2;background:rgba(10,34,46,.80);
-    padding:2px 7px;border-radius:999px;border:1px solid rgba(190,230,235,.42);white-space:nowrap}
-  .stage-node.lbl-r .cnt{left:calc(100% - 3px)}
-  .stage-node.lbl-l .cnt{right:calc(100% - 3px)}
-  .stage-node .badge{position:absolute;top:-8px;right:-4px;width:21px;height:21px;border-radius:50%;z-index:2;
+  /* 흑돌 */
+  .stage-node.stone-b .orb{color:#fdf3da;text-shadow:0 1px 2px rgba(0,0,0,.8);
+    background:radial-gradient(ellipse 52% 38% at 33% 23%,rgba(255,255,255,.55),transparent 70%),
+      linear-gradient(155deg,#55555f,#17171d 58%,#000);
+    border:2px solid rgba(253,243,218,.35);
+    box-shadow:inset -5px -7px 10px rgba(0,0,0,.65),inset 3px 4px 7px rgba(255,255,255,.22),
+      0 5px 0 rgba(10,8,14,.85),0 10px 16px rgba(8,6,18,.55)}
+  /* 백돌 */
+  .stage-node.stone-w .orb{color:#3d2a16;text-shadow:0 1px 0 rgba(255,255,255,.7);
+    background:radial-gradient(ellipse 52% 38% at 33% 23%,rgba(255,255,255,.95),transparent 70%),
+      linear-gradient(155deg,#fffdf4,#e9e2d2 58%,#b3a98f);
+    border:2px solid rgba(150,124,80,.55);
+    box-shadow:inset -5px -7px 10px rgba(120,100,60,.4),inset 3px 4px 7px rgba(255,255,255,.8),
+      0 5px 0 rgba(96,78,48,.85),0 10px 16px rgba(8,6,18,.5)}
+  .stage-node:active .orb{transform:translateY(3px) scale(.96)}
+  .stage-node .cnt{position:absolute;left:50%;top:calc(100% - 4px);transform:translateX(-50%);
+    pointer-events:none;z-index:2;font-size:10px;font-weight:900;color:#fdf3da;
+    background:rgba(38,28,58,.88);padding:2px 8px;border-radius:999px;
+    border:1px solid rgba(242,176,74,.55);white-space:nowrap;
+    box-shadow:0 3px 7px rgba(8,6,18,.5)}
+  .stage-node .badge{position:absolute;top:-7px;right:-5px;width:21px;height:21px;border-radius:50%;z-index:2;
     background:linear-gradient(180deg,#7fb84a,#4e7d26);color:#fff;font-size:12px;font-weight:900;
-    display:grid;place-items:center;border:2px solid #fdf3da;box-shadow:0 3px 8px rgba(4,18,28,.5)}
-  .stage-node.cleared .orb{color:#5a3c14}
-  /* 잠긴 스테이지: 물에 잠긴 돌처럼 어둡게. 앞 스테이지를 깨야 열린다 */
+    display:grid;place-items:center;border:2px solid #fdf3da;box-shadow:0 3px 8px rgba(8,6,18,.5)}
+  /* 깬 스테이지: 금테를 둘러 표시한다 */
+  .stage-node.cleared .orb{box-shadow:inset -5px -7px 10px rgba(0,0,0,.35),
+      0 0 0 2.5px rgba(242,176,74,.95),0 5px 0 rgba(96,62,14,.85),0 10px 16px rgba(8,6,18,.55)}
+  /* 잠긴 스테이지: 어둡게 가라앉은 돌. 앞 스테이지를 깨야 열린다 */
   .stage-node.locked{cursor:not-allowed}
-  .stage-node.locked .orb{filter:saturate(.42) brightness(.66);opacity:.9;
-    border-color:rgba(210,232,236,.4);
-    box-shadow:inset 0 -7px 9px rgba(16,30,40,.5),inset 0 3px 5px rgba(190,225,232,.35),
-      0 3px 0 rgba(28,36,40,.85),0 8px 13px rgba(4,18,28,.55),
-      0 0 0 5px rgba(190,230,235,.20),0 0 0 11px rgba(190,230,235,.10)}
-  .stage-node.locked:active .orb{transform:rotate(var(--rot,0deg))}
-  .stage-node.locked .cnt{opacity:.72}
-  .stage-node .badge.lock{width:23px;height:23px;top:-9px;right:-5px;
-    background:linear-gradient(180deg,#3d5a66,#22363f)}
+  .stage-node.locked .orb{filter:saturate(.35) brightness(.68);opacity:.92}
+  .stage-node.locked:active .orb{transform:none}
+  .stage-node.locked .cnt{opacity:.75}
+  .stage-node .badge.lock{width:23px;height:23px;top:-8px;right:-6px;
+    background:linear-gradient(180deg,#4a4460,#2c2742)}
   .stage-node.next .orb{animation:node-bounce .75s ease-in-out infinite alternate}
-  .stage-node.next .orb::before,.stage-node.next .orb::after{content:"";position:absolute;inset:-6px -10px;
+  .stage-node.next .orb::before,.stage-node.next .orb::after{content:"";position:absolute;inset:-7px;
     border-radius:50%;border:2.5px solid rgba(255,220,150,.95);
     animation:ring-pulse 1.5s ease-out infinite}
   .stage-node.next .orb::after{animation-delay:.75s}
-  @keyframes node-bounce{from{transform:rotate(var(--rot,0deg)) translateY(0)}
-    to{transform:rotate(var(--rot,0deg)) translateY(-5px)}}
-  @keyframes ring-pulse{from{transform:scale(.84);opacity:1}to{transform:scale(1.38);opacity:0}}
+  @keyframes node-bounce{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+  @keyframes ring-pulse{from{transform:scale(.86);opacity:1}to{transform:scale(1.34);opacity:0}}
   .home-foot{padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
   .tip{font-size:12.5px;color:var(--cream);font-weight:700;line-height:1.5;text-shadow:0 1px 4px rgba(8,6,18,.95)}
   .reset-btn{color:rgba(253,243,218,.85);font-size:12.5px;font-weight:700;text-decoration:underline;min-height:36px;padding:6px 4px;flex:0 0 auto;
@@ -855,10 +844,10 @@
     </div>
 
     <div class="stage-head">
-      <h2>강물 징검다리</h2>
-      <span>돌을 건너며 아래로 끝없이 이어져요</span>
+      <h2>징검다리 돌길 지도</h2>
+      <span>아래로 스크롤하면 끝없이 이어져요</span>
     </div>
-    <div class="stage-map" id="stageMap" tabindex="0" aria-label="강물 징검다리 스테이지 지도. 아래로 스크롤하면 스테이지가 끝없이 이어져요"></div>
+    <div class="stage-map" id="stageMap" tabindex="0" aria-label="징검다리 돌길 스테이지 지도. 아래로 스크롤하면 스테이지가 끝없이 이어져요"></div>
 
     <div class="home-foot">
       <div class="tip">생각해 보기 — 규칙마다 상대에게 몇 개를 남기면 이길 수 있을까요?</div>
@@ -1581,15 +1570,13 @@
     }
   }
 
-  /* ===== 강물 징검다리 무한 지도 ===== */
+  /* ===== 징검다리 돌길 무한 지도 ===== */
   var NODE_POS=[[13,86],[36,77],[60,85],[84,75],[87,54],[63,45],[39,53],[15,44],[26,22],[64,14]];
   var LANTERN='<svg width="30" height="44" viewBox="0 0 30 44" aria-hidden="true"><path d="M15 0v6" stroke="#8a6528" stroke-width="2.5"/><rect x="8" y="6" width="14" height="5" rx="2" fill="#6b3f14"/><path d="M6 14q9-5 18 0v14q-9 5-18 0z" fill="#ffd98a"/><path d="M6 14q9-5 18 0v14q-9 5-18 0z" fill="none" stroke="#c98a3e" stroke-width="1.6"/><path d="M11 12v18M19 12v18" stroke="#e0a86a" stroke-width="1.6"/><rect x="8" y="29" width="14" height="5" rx="2" fill="#6b3f14"/><path d="M15 34v7" stroke="#c2431d" stroke-width="2.5" stroke-linecap="round"/><circle cx="15" cy="21" r="10" fill="rgba(255,196,106,.35)"/></svg>';
   var MOON='<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="17" fill="#ffedb8"/><circle cx="26" cy="26" r="23" fill="rgba(255,237,184,.25)"/><circle cx="20" cy="21" r="3.4" fill="#ecd9a0"/><circle cx="31" cy="30" r="2.6" fill="#ecd9a0"/><circle cx="28" cy="18" r="2" fill="#ecd9a0"/></svg>';
   var STARS='<svg width="70" height="34" viewBox="0 0 70 34" aria-hidden="true"><g fill="#fdf3da"><path d="M10 6l1.8 4.2L16 12l-4.2 1.8L10 18l-1.8-4.2L4 12l4.2-1.8z"/><path d="M38 2l1.4 3.2L42.6 6.6l-3.2 1.4L38 11.2l-1.4-3.2L33.4 6.6l3.2-1.4z" opacity=".85"/><path d="M60 14l1.6 3.8 3.8 1.6-3.8 1.6L60 25l-1.6-4-3.8-1.6 3.8-1.6z" opacity=".7"/><circle cx="24" cy="26" r="1.8" opacity=".8"/><circle cx="50" cy="28" r="1.5" opacity=".7"/></g></svg>';
   var PINE='<svg width="54" height="48" viewBox="0 0 54 48" aria-hidden="true"><path d="M27 48q-2-16 2-26" stroke="#4a2c0e" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M28 26q-16-3-24 4M29 20q14-7 23-2M28 15q-11-8-20-6" stroke="#4a2c0e" stroke-width="3.5" fill="none" stroke-linecap="round"/><g fill="#2e5c3e"><ellipse cx="7" cy="30" rx="13" ry="6"/><ellipse cx="48" cy="17" rx="13" ry="6"/><ellipse cx="12" cy="9" rx="12" ry="5.5"/><ellipse cx="32" cy="6" rx="14" ry="6"/></g><g fill="#3f7a52" opacity=".85"><ellipse cx="12" cy="27" rx="8" ry="3.6"/><ellipse cx="44" cy="14" rx="8" ry="3.6"/><ellipse cx="32" cy="3.6" rx="9" ry="3.4"/></g></svg>';
   var LOCK='<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#ffe9a8" stroke-width="2.6"/><rect x="4.5" y="10" width="15" height="10" rx="2.5" fill="#ffe9a8"/><circle cx="12" cy="15" r="2" fill="#3a2c4a"/></svg>';
-  var REEDS='<svg width="40" height="52" viewBox="0 0 40 52" aria-hidden="true"><g stroke="#3f7a52" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M10 52q-3-22 2-38"/><path d="M20 52q0-26 6-42"/><path d="M30 52q3-20-1-34"/></g><g fill="#8a6528"><rect x="9" y="6" width="5" height="15" rx="2.5"/><rect x="24" y="2" width="5" height="16" rx="2.5"/></g><ellipse cx="20" cy="50" rx="17" ry="3.4" fill="rgba(190,230,235,.22)"/></svg>';
-  var LOTUS='<svg width="46" height="34" viewBox="0 0 46 34" aria-hidden="true"><ellipse cx="14" cy="24" rx="13" ry="6" fill="#2e6b4a"/><ellipse cx="33" cy="27" rx="11" ry="5" fill="#3f7a52"/><path d="M23 6q5 7 0 13q-5-6 0-13z" fill="#f4a9c0"/><path d="M14 11q7 3 8 9q-7 0-8-9zM32 11q-7 3-8 9q7 0 8-9z" fill="#ee8fb0"/><circle cx="23" cy="17" r="2.6" fill="#ffd98a"/><ellipse cx="23" cy="30" rx="20" ry="3" fill="rgba(190,230,235,.20)"/></svg>';
   function isCleared(stage){return save.cleared.indexOf(stage)>=0;}
   /* 앞 스테이지를 깨야 다음이 열린다. 깬 스테이지는 다시 할 수 있다. */
   function isStageUnlocked(stage){
@@ -1598,17 +1585,20 @@
   function nextStageNum(){
     var n=1;while(isCleared(n))n++;return n;
   }
-  /* ===== 강물 징검다리 지도: 납작한 돌이 완만한 S자로 강을 건너듯 이어지고,
-     한 화면에 열 개쯤 보인다. 아래로 스크롤하면 끝없이 더 생성된다(상한 없음).
-     처음부터 60개 이상 표시. 내 캐릭터는 다음에 깰 스테이지 돌 위에 서 있고,
+  /* ===== 징검다리 돌길 지도: 한옥 배경 위에 흑백 바둑돌이 좌우로 넓게
+     지그재그로 이어지고, 한 화면에 열 개쯤 보인다. 아래로 스크롤하면
+     끝없이 더 생성된다(상한 없음). 처음부터 60개 이상 표시.
+     내 캐릭터는 다음에 깰 스테이지 돌 위에 서 있고,
      깨고 돌아오면 다음 돌로 폴짝 뛰어 이동한다. ===== */
-  var MAP_ROW_H=44,MAP_TOP=84;
+  var MAP_ROW_H=45,MAP_TOP=74;
   var mapBuilt=0;          /* 지금까지 만든 스테이지 수 */
   var mapInner=null,mapPathEls=null,mapCharEl=null;
   var mapCharStage=null;   /* 캐릭터가 서 있던 스테이지(다음 도전) */
+  var MAP_X=[50,79,23,75,20,71,27,80];
   function mapNodePos(stage){
-    /* 급한 지그재그 대신 천천히 휘는 곡선: 한 칸에 최대 7%쯤만 옆으로 움직인다 */
-    return {x:50+17*Math.sin((stage-1)*0.42),y:MAP_TOP+(stage-1)*MAP_ROW_H};
+    /* 좌우로 넓게 오가는 지그재그: 왼쪽 20%와 오른쪽 80% 사이를 크게 오간다.
+       이웃한 돌끼리 좌우로 멀리 떨어져 돌 아래 규칙 이름표가 가려지지 않는다 */
+    return {x:MAP_X[(stage-1)%MAP_X.length],y:MAP_TOP+(stage-1)*MAP_ROW_H};
   }
   function mapInnerHeight(count){return MAP_TOP+count*MAP_ROW_H+40;}
   function updateMapChar(){
@@ -1618,18 +1608,11 @@
     var cfg=stageConfig(stage);
     var cleared=isCleared(stage),unlocked=isStageUnlocked(stage);
     var b=document.createElement("button");
-    b.className="stage-node"+(stage===next?" next":"")+(unlocked?"":" locked");
+    b.className="stage-node "+(stage%2===1?"stone-b":"stone-w")+
+      (stage===next?" next":"")+(unlocked?"":" locked");
     b.disabled=!unlocked;
     var pos=mapNodePos(stage);
     b.style.left=pos.x+"%";b.style.top=pos.y+"px";
-    /* 규칙 이름은 강 가운데 쪽에 붙여 강가 장식과 겹치지 않게 한다 */
-    b.classList.add(pos.x<50?"lbl-r":"lbl-l");
-    /* 강 징검돌: 따뜻한 회색·차가운 회색을 번갈아, 깬 돌은 햇빛 받은 듯 따뜻하게.
-       돌마다 기울기를 조금씩 달리해 자연스럽게 놓인 느낌을 낸다 */
-    var col=cleared?["#f2dcab","#c49a52"]
-          :stage%2===1?["#d3ccbc","#8f8674"]:["#bfc9c6","#7e8c8e"];
-    b.style.setProperty("--c1",col[0]);b.style.setProperty("--c2",col[1]);
-    b.style.setProperty("--rot",(((stage*37)%9)-4)+"deg");
     if(cleared)b.classList.add("cleared");
     b.setAttribute("aria-label","스테이지 "+stage+", "+cfg.rule.name+", 돌 "+cfg.stones+"개"+
       (cleared?", 깼어요. 다시 할 수 있어요":stage===next?", 지금 도전할 스테이지예요":
@@ -1656,8 +1639,8 @@
     return d;
   }
   function appendMapDeco(fromStage,toStage){
-    /* 갈대·연꽃·등불을 강가에 번갈아 놓아 강 건너는 분위기를 잇는다 */
-    var kinds=[REEDS,LOTUS,LANTERN,REEDS,LOTUS,PINE];
+    /* 등불·소나무를 길 반대쪽에 번갈아 놓아 한옥 마루 분위기를 잇는다 */
+    var kinds=[LANTERN,PINE,LANTERN,STARS,PINE,LANTERN];
     for(var s=fromStage;s<=toStage;s++){
       if(s%5!==2)continue;
       var pos=mapNodePos(s);
@@ -1678,9 +1661,9 @@
     var d=mapPathD(count);
     mapInner.innerHTML='<svg class="path-svg" viewBox="0 0 100 '+mapInnerHeight(count)+
       '" preserveAspectRatio="none" style="height:'+mapInnerHeight(count)+'px" aria-hidden="true">'+
-      '<path d="'+d+'" fill="none" stroke="rgba(170,225,235,.10)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:26px"/>'+
-      '<path d="'+d+'" fill="none" stroke="rgba(255,240,200,.14)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:10px"/>'+
-      '<path d="'+d+'" fill="none" stroke="rgba(255,233,176,.55)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:2.5px;stroke-dasharray:1px 9px"/></svg>'+
+      '<path d="'+d+'" fill="none" stroke="rgba(202,164,102,.42)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:25px"/>'+
+      '<path d="'+d+'" fill="none" stroke="rgba(253,243,218,.20)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:25px;stroke-dasharray:2px 14px"/>'+
+      '<path d="'+d+'" fill="none" stroke="rgba(255,233,176,.85)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:4px;stroke-dasharray:0.1px 13px"/></svg>'+
       '<span class="map-deco" style="right:4%;top:8px">'+MOON+'</span>'+
       '<span class="map-deco" style="left:4%;top:14px">'+STARS+'</span>';
     mapPathEls=mapInner.querySelectorAll("path");

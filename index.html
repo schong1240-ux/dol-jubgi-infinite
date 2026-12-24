@@ -118,8 +118,9 @@
   .stage-head span{font-size:12px;color:var(--cream-dim);font-weight:700;text-align:right;
     text-shadow:0 1px 3px rgba(8,6,18,.9)}
 
-  /* 스테이지 지도: 한옥 배경 위에 흑백 바둑돌 징검다리가 넓게 지그재그로 이어진다.
-     한 화면에 스테이지 열 개쯤 보이고, 아래로 스크롤하면 끝없이 이어진다.
+  /* 스테이지 지도: 한옥 배경 위에 흑백 바둑돌 징검다리가 지그재그로 이어진다.
+     좌우 폭은 처음 것과 넓게 벌렸던 것의 중간 정도로 좁히고, 돌 간격을
+     넉넉히 둬 한 화면에 여섯일곱 개쯤 보인다. 아래로 스크롤하면 끝없이 이어진다.
      지도 배경은 반투명이라 뒤의 한옥 마루·보름달·등불이 그대로 비친다 */
   .stage-map{position:relative;flex:1;min-height:196px;margin-top:2px;border-radius:24px;
     overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
@@ -141,13 +142,13 @@
   .map-char img{width:100%;height:100%;object-fit:contain;object-position:bottom center;
     animation:char-bob .65s ease-in-out infinite alternate}
   .map-char.hopping img{animation:none}
-  /* 둥근 바둑돌 징검다리: 흑돌·백돌이 번갈아 놓이고, 규칙 이름은 돌 아래에 붙인다.
-     좌우로 넓게 오가므로 아래 이름표가 다음 돌과 겹치지 않는다 */
-  .stage-node{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;
+  /* 둥근 바둑돌 징검다리: 흑돌·백돌이 번갈아 놓이고, '홀수만'·'2 금지' 같은
+     규칙 이름표는 돌 옆 가운데 쪽에 붙인다 */
+  .stage-node{position:absolute;transform:translate(-50%,-50%);width:62px;height:62px;
     z-index:3;padding:0}
-  .stage-node .orb{position:relative;width:54px;height:54px;margin:2px auto 0;
+  .stage-node .orb{position:relative;width:58px;height:58px;margin:2px auto 0;
     border-radius:50%;display:grid;place-items:center;
-    font-family:"Jua",sans-serif;font-size:21px;
+    font-family:"Jua",sans-serif;font-size:22px;
     transition:transform .12s}
   /* 흑돌 */
   .stage-node.stone-b .orb{color:#fdf3da;text-shadow:0 1px 2px rgba(0,0,0,.8);
@@ -164,11 +165,14 @@
     box-shadow:inset -5px -7px 10px rgba(120,100,60,.4),inset 3px 4px 7px rgba(255,255,255,.8),
       0 5px 0 rgba(96,78,48,.85),0 10px 16px rgba(8,6,18,.5)}
   .stage-node:active .orb{transform:translateY(3px) scale(.96)}
-  .stage-node .cnt{position:absolute;left:50%;top:calc(100% - 4px);transform:translateX(-50%);
-    pointer-events:none;z-index:2;font-size:10px;font-weight:900;color:#fdf3da;
-    background:rgba(38,28,58,.88);padding:2px 8px;border-radius:999px;
+  .stage-node .cnt{position:absolute;top:50%;transform:translateY(-50%);
+    pointer-events:none;z-index:2;font-size:11.5px;font-weight:900;color:#fdf3da;
+    background:rgba(38,28,58,.88);padding:3px 9px;border-radius:999px;
     border:1px solid rgba(242,176,74,.55);white-space:nowrap;
     box-shadow:0 3px 7px rgba(8,6,18,.5)}
+  /* 왼쪽 돌은 이름표를 오른쪽 옆에, 오른쪽 돌은 왼쪽 옆에 붙여 가운데로 모은다 */
+  .stage-node.label-r .cnt{left:calc(100% - 1px)}
+  .stage-node.label-l .cnt{right:calc(100% - 1px)}
   .stage-node .badge{position:absolute;top:-7px;right:-5px;width:21px;height:21px;border-radius:50%;z-index:2;
     background:linear-gradient(180deg,#7fb84a,#4e7d26);color:#fff;font-size:12px;font-weight:900;
     display:grid;place-items:center;border:2px solid #fdf3da;box-shadow:0 3px 8px rgba(8,6,18,.5)}
@@ -1585,19 +1589,20 @@
   function nextStageNum(){
     var n=1;while(isCleared(n))n++;return n;
   }
-  /* ===== 징검다리 돌길 지도: 한옥 배경 위에 흑백 바둑돌이 좌우로 넓게
-     지그재그로 이어지고, 한 화면에 열 개쯤 보인다. 아래로 스크롤하면
-     끝없이 더 생성된다(상한 없음). 처음부터 60개 이상 표시.
+  /* ===== 징검다리 돌길 지도: 한옥 배경 위에 흑백 바둑돌이 지그재그로 이어진다.
+     좌우 폭은 처음 것과 넓게 벌렸던 것(20~80%)의 중간 정도인 32~71%로 하고,
+     돌 간격을 넉넉히 둬 한 화면에 여섯일곱 개쯤 보인다(열 개를 맞추지 않는다).
+     아래로 스크롤하면 끝없이 더 생성된다(상한 없음). 처음부터 60개 이상 표시.
      내 캐릭터는 다음에 깰 스테이지 돌 위에 서 있고,
      깨고 돌아오면 다음 돌로 폴짝 뛰어 이동한다. ===== */
-  var MAP_ROW_H=45,MAP_TOP=74;
+  var MAP_ROW_H=72,MAP_TOP=80;
   var mapBuilt=0;          /* 지금까지 만든 스테이지 수 */
   var mapInner=null,mapPathEls=null,mapCharEl=null;
   var mapCharStage=null;   /* 캐릭터가 서 있던 스테이지(다음 도전) */
-  var MAP_X=[50,79,23,75,20,71,27,80];
+  var MAP_X=[50,70,34,67,32,65,37,71];
   function mapNodePos(stage){
-    /* 좌우로 넓게 오가는 지그재그: 왼쪽 20%와 오른쪽 80% 사이를 크게 오간다.
-       이웃한 돌끼리 좌우로 멀리 떨어져 돌 아래 규칙 이름표가 가려지지 않는다 */
+    /* 중간 폭 지그재그: 왼쪽 32%와 오른쪽 71% 사이를 오간다.
+       규칙 이름표는 돌 옆 가운데 쪽에 붙어 다음 돌과 겹치지 않는다 */
     return {x:MAP_X[(stage-1)%MAP_X.length],y:MAP_TOP+(stage-1)*MAP_ROW_H};
   }
   function mapInnerHeight(count){return MAP_TOP+count*MAP_ROW_H+40;}
@@ -1607,11 +1612,12 @@
   function makeStageNode(stage,next){
     var cfg=stageConfig(stage);
     var cleared=isCleared(stage),unlocked=isStageUnlocked(stage);
+    var pos=mapNodePos(stage);
     var b=document.createElement("button");
     b.className="stage-node "+(stage%2===1?"stone-b":"stone-w")+
+      (pos.x>50?" label-l":" label-r")+
       (stage===next?" next":"")+(unlocked?"":" locked");
     b.disabled=!unlocked;
-    var pos=mapNodePos(stage);
     b.style.left=pos.x+"%";b.style.top=pos.y+"px";
     if(cleared)b.classList.add("cleared");
     b.setAttribute("aria-label","스테이지 "+stage+", "+cfg.rule.name+", 돌 "+cfg.stones+"개"+

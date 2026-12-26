@@ -593,7 +593,8 @@
   /* 상단 i 버튼 */
   .icon-btn.info-i{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:900;
     font-size:23px;color:#5a3c14}
-  /* 아이템 사용 알림: 화면 가운데 잠깐 뜨는 알약 */
+  /* 시간 초과 알림: 화면 가운데 잠깐 뜨는 알약.
+     아이템 설명 텍스트는 바둑판 위에 띄우지 않는다 */
   .item-toast{position:fixed;left:50%;top:34%;z-index:36;pointer-events:none;
     transform:translate(-50%,-50%) scale(.6);opacity:0;visibility:hidden;
     padding:10px 20px;border-radius:999px;text-align:center;white-space:nowrap;
@@ -3742,13 +3743,14 @@
     itemsLeft[who][key]--;
     itemUsedThisTurn=true;
     busy=true;pauseTimer();updateHud();
+    setMessage(""); /* 아이템 설명은 판 위에 띄우지 않는다. 아이콘 연출과 숫자 효과만 보인다 */
     var token=++moveToken;
     setCharAct(who,"act-think");
     function keepTurn(sub){
       busy=false;updateHud();
       setMessage(who==="player"
-        ?"내 차례가 이어져요! 몇 개 주울까요?<span class='sub'>"+sub+"</span>"
-        :"컴퓨터 차례가 이어져요…<span class='sub'>"+sub+"</span>");
+        ?"내 차례가 이어져요! 몇 개 주울까요?"
+        :"컴퓨터 차례가 이어져요…");
       resumeTimer();
       if(done)done();
     }
@@ -3756,19 +3758,17 @@
       busy=false;turn=opp;itemUsedThisTurn=false;
       updateHud();
       if(turn==="cpu"){
-        setMessage("컴퓨터 차례예요…<span class='sub'>"+sub+"</span>");
+        setMessage("컴퓨터 차례예요…");
         setCharAct("cpu","act-think");
         startTurnTimer("cpu");scheduleCpu();
       }else{
-        setMessage("내 차례예요! 몇 개 주울까요?<span class='sub'>"+sub+"</span>");
+        setMessage("내 차례예요! 몇 개 주울까요?");
         startTurnTimer("player");
       }
       if(done)done();
     }
     /* 상대 방패가 있으면 효과가 막히고 아이템만 소모된다 (차례는 그대로) */
     if(usable.shielded){
-      showItemToast("방패가 막았어요!","효과 0 · "+d.name+"만 소모됐어요");
-      setMessage("<b style='color:#ffc46a'>방패</b>가 "+d.name+" 효과를 막았어요!<span class='sub'>아이템만 소모되고 차례는 그대로예요</span>");
       await flyItem(ITEM_ICON[key],charEl(who),elCenter(charEl(opp),-10),520,240);
       if(token!==moveToken)return;
       shieldOn[opp]=false;
@@ -3781,10 +3781,6 @@
     }
     if(ITEM_REMOVAL[key]){
       var k=ITEM_REMOVAL[key],before=remaining;
-      showItemToast(whoName(who)+" "+d.name+"!","돌 "+k+"개 사라짐 · "+before+"개 → "+(before-k)+"개 · "+
-        (who==="player"?"내 차례 이어짐":"컴퓨터 차례 이어짐"));
-      setMessage(whoName(who)+" <b style='color:#ffc46a'>"+d.name+"</b>! 돌 "+k+"개를 없애요"+
-        "<span class='sub'>차례는 넘어가지 않아요</span>");
       tone(392,0,.18,"triangle",.16);
       await flyItem(ITEM_ICON[key],charEl(who),boardCenter(),540,300);
       if(token!==moveToken)return;
@@ -3821,8 +3817,6 @@
       return;
     }
     if(key==="fan"){
-      showItemToast(whoName(who)+" 바람 부채!","돌 그대로 "+remaining+"개 · 차례를 넘겨요");
-      setMessage(whoName(who)+" <b style='color:#ffc46a'>바람 부채</b>! 돌을 줍지 않고 차례를 넘겨요");
       sfxBendSafe(700,380);
       await flyItem(ITEM_ICON.fan,charEl(who),elCenter(charEl(opp),-10),540,-200);
       if(token!==moveToken)return;
@@ -3842,8 +3836,6 @@
       var toastSub=key==="bowlback"
         ?"상대 지난 수 되돌리기 · 판 +"+addK+"개 ("+beforeAdd+"개 → "+(beforeAdd+addK)+"개)"
         :"판에 돌 +"+addK+"개 ("+beforeAdd+"개 → "+(beforeAdd+addK)+"개)";
-      showItemToast(whoName(who)+" "+d.name+"!",toastSub);
-      setMessage(whoName(who)+" <b style='color:#ffc46a'>"+d.name+"</b>!<span class='sub'>"+toastSub+"</span>");
       await flyItem(ITEM_ICON[key],fromEl,boardCenter(),520,-240);
       if(token!==moveToken)return;
       if(key==="bowlback"){
@@ -3863,8 +3855,6 @@
       var pmDetail=who==="player"
         ?"나 +1개 더 줍기 · 컴퓨터 다음 차례 "+pt.num+"개 금지"
         :"컴퓨터 +1개 더 줍기 · 내 다음 차례 "+pt.num+"개 금지";
-      showItemToast(whoName(who)+" 플러스마이너스!",pmDetail);
-      setMessage(whoName(who)+" <b style='color:#ffc46a'>플러스마이너스</b>!<span class='sub'>"+pmDetail+"</span>");
       sfxBendSafe(660,990);
       await flyItem(ITEM_ICON.gold,charEl(who),elCenter(charEl(opp),-10),540,180);
       if(token!==moveToken)return;
@@ -3878,8 +3868,6 @@
       return;
     }
     if(key==="shield"){
-      showItemToast(whoName(who)+" 방패!","상대 아이템 1개를 막아요");
-      setMessage(whoName(who)+" <b style='color:#ffc46a'>방패</b>를 세웠어요!<span class='sub'>상대 아이템 다음 1개의 효과를 막아요</span>");
       await flyItem(ITEM_ICON.shield,charEl(who),elCenter(charEl(who),-16),460,0);
       if(token!==moveToken)return;
       shieldOn[who]=true;
@@ -3891,8 +3879,6 @@
       return;
     }
     if(key==="freeze"){
-      showItemToast(whoName(who)+" 얼음 족쇄!","상대 다음 차례 가장 작은 수만");
-      setMessage(whoName(who)+" <b style='color:#ffc46a'>얼음 족쇄</b>!<span class='sub'>상대는 다음 차례 가장 작은 수만 주울 수 있어요</span>");
       sfxBendSafe(880,520);
       await flyItem(ITEM_ICON.freeze,charEl(who),elCenter(charEl(opp),-10),540,180);
       if(token!==moveToken)return;
@@ -3916,8 +3902,6 @@
         ?(who==="player"?"컴퓨터 패스권 무효화":"내 패스권을 빼앗겼어요")
         :(who==="player"?"컴퓨터 다음 차례 "+t.num+"개 금지":"내 다음 차례 "+t.num+"개 금지");
     }
-    showItemToast(whoName(who)+" "+d.name+"!",detail);
-    setMessage(whoName(who)+" <b style='color:#ffc46a'>"+d.name+"</b>!<span class='sub'>"+detail+"</span>");
     sfxBendSafe(520,880);
     if(key==="seal"){
       await flyItem(ITEM_ICON.seal,charEl(who),elCenter(charEl(opp),-10),540,180);
@@ -4289,14 +4273,10 @@
     updateItemButtons();
     var warn="";
     if(!busy&&turn==="player"&&remaining>1){
-      if(bonusTake.player)
-        warn="플러스마이너스! 버튼 숫자보다 1개 더 주워요 (예: 2개 버튼 = 3개)."+
-          (banNext.cpu?" 컴퓨터는 다음 차례 "+banNext.cpu+"개 금지예요.":"");
-      else if(freezeNext.player)
-        warn="얼음 족쇄! 이번 차례는 가장 작은 수만 주울 수 있어요.";
-      else if(banNext.player)
-        warn="이번 차례 "+banNext.player+"개는 금지예요. 고를 수 있는 수: "+
-          legalTakes("player").join(" · ");
+      /* 아이템 효과 설명은 바둑판 위에 띄우지 않는다.
+         +1·얼음·금지 상태는 상태 칩과 버튼 표시로만 보여준다 */
+      if(bonusTake.player||freezeNext.player||banNext.player)
+        warn="";
       else if(remaining===2&&rule.misere&&legalTakes("player").indexOf(1)>=0)
         warn="돌이 2개예요. 1개를 주워 상대에게 마지막 1개를 남기면 이겨요!";
       else if(rule.once)
@@ -4517,7 +4497,6 @@
       /* 금지 숫자 때문에 고를 수가 하나도 없으면 금지를 풀어 막히지 않게 한다 */
       if(!hasLegalMove(next)&&(banNext[next]||freezeNext[next])){
         banNext[next]=0;freezeNext[next]=false;
-        showItemToast("금지 해제","고를 수가 없어 금지·얼음이 풀렸어요");
       }
       /* 고를 수 있는 수가 하나도 없으면(소수만 2개, 연속 금지 2개,
          한 번씩 카드 소진) 판이 멈추지 않고 그 차례의 패배로 끝난다 */
@@ -4679,8 +4658,7 @@
         }
         var targets=pickRandomStones(move.take);
         targets.forEach(function(el){el.classList.add("highlight");});
-        setMessage("컴퓨터가 <b style='color:#ffc46a'>"+move.take+"개</b>를 주워요!"+
-          (bonusTake.cpu?"<span class='sub'>플러스마이너스 +1개 · "+move.base+"개 버튼을 골랐어요</span>":""));
+        setMessage("컴퓨터가 <b style='color:#ffc46a'>"+move.take+"개</b>를 주워요!");
         cpuPickTimer=setTimeout(function(){doTake("cpu",move.take,targets,move.base);},480);
       });
     },700);
@@ -4697,8 +4675,7 @@
     if(legalTakes("player").indexOf(n)<0)return; /* 규칙에 맞는 수만 */
     var actual=n+bonusTake.player;
     setMessage("내가 <b style='color:#ffc46a'>"+actual+"개</b>를 주웠어요!"+
-      (bonusTake.player?"<span class='sub'>플러스마이너스 +1개 · "+n+"개 버튼을 골랐어요</span>":
-       rule.once?"<span class='sub'>나는 "+n+"을 다시 못 써요</span>":
+      (rule.once?"<span class='sub'>나는 "+n+"을 다시 못 써요</span>":
        rule.noRepeat?"<span class='sub'>컴퓨터는 같은 "+n+"개 버튼을 못 골라요</span>":""));
     doTake("player",actual,null,n);
   });

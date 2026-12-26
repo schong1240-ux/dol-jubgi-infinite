@@ -412,7 +412,7 @@
   /* 판 위에서는 제자리 들썩임을 멈추고, 숙여 줍는 동작만 한다 */
   .seat .char-wrap.on-board img{animation:none}
   .seat .char-wrap.on-board.act-pick img{animation:pick-bend .42s ease-in-out}
-  .board-zone{position:relative;z-index:5;display:flex;justify-content:center;width:100%} /* 층 순서: 원판(1) < 바둑판·돌(5) < 정보·바둑통(6) < 캐릭터(7) */
+  .board-zone{position:relative;display:flex;justify-content:center;width:100%} /* 층 순서: 원판(1) < 바둑판·돌(2) < 정보·바둑통(6) < 캐릭터(7) < 아래 멘트(9) */
   .remaining-pill{position:absolute;z-index:8;right:6px;top:-13px;display:flex;align-items:center;gap:7px;
     padding:5px 13px 5px 11px;border-radius:999px;
     background:var(--hanji);border:2.5px solid var(--hanji-line);
@@ -423,9 +423,9 @@
   /* 바둑판: 가로 9줄 × 세로 9줄 정사각형, 화점 5곳, 돌은 교차점 위에.
      모서리가 둥근 나무 판에 옆면 두께와 그림자를 줬다.
      너비는 화면 너비와 남은 높이 중 작은 쪽에 맞춰 한 화면에 잘리지 않게 한다.
-     차례 안내 글씨는 하단이 아니라 판 위에 띄우므로 판 크기는 그대로 둔다. */
-  .ground{position:relative;margin:4px auto 6px;aspect-ratio:1/1;
-    width:min(92%,max(160px,calc(100dvh - 498px)));border-radius:20px;
+     차례 안내는 바둑판과 캐릭터 사이 중간에, 금지 같은 제약은 그 멘트 안 짧은 한 줄로 낸다. */
+  .ground{position:relative;z-index:2;margin:4px auto 6px;aspect-ratio:1/1;
+    width:min(92%,max(160px,calc(100dvh - 556px)));border-radius:20px;
     container-type:size;
     background:
       radial-gradient(120% 90% at 50% 0%,rgba(255,246,214,.5),transparent 55%),
@@ -469,20 +469,21 @@
   .spark{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:7;
     animation:spark-fly .6s ease-out forwards}
   @keyframes spark-fly{to{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}}
-  /* 차례 안내 글씨는 하단에 두지 않고 바둑판 아래쪽 위에 알약으로 띄운다.
-     돌을 가려도 읽히게 반투명 어두운 배경과 그림자를 준다 */
-  .message{position:absolute;left:50%;bottom:3.2%;z-index:8;pointer-events:none;
-    width:max-content;max-width:94%;box-sizing:border-box;
-    transform:translateX(-50%);text-align:center;text-wrap:balance;word-break:keep-all;
-    font-size:clamp(12.5px,4.6cqw,16px);font-weight:900;line-height:1.3;letter-spacing:-.4px;
-    padding:6px 14px;border-radius:999px;color:#fff8e8;
-    background:linear-gradient(180deg,rgba(58,38,16,.88),rgba(40,26,10,.88));
+  /* 차례·이벤트 멘트는 바둑판과 내 캐릭터 사이 중간 원상태 위치에
+     원래 모양 그대로 둔다. 바둑판 아래쪽 가장자리에 걸쳐 가운데에
+     뜨는 어두운 알약 표시이며, 밑으로 내리거나 위로 올리지 않는다 */
+  .message{position:absolute;left:50%;bottom:-14px;z-index:9;pointer-events:none;
+    transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);
+    box-sizing:border-box;text-align:center;white-space:nowrap;overflow:hidden;
+    font-size:clamp(14px,4.4vw,16.5px);font-weight:900;line-height:1.3;letter-spacing:-.5px;
+    padding:8px 22px;border-radius:22px;color:#fff8e8;
+    background:linear-gradient(180deg,rgba(58,38,16,.94),rgba(40,26,10,.94));
     border:2px solid rgba(242,176,74,.85);
-    box-shadow:0 10px 22px rgba(8,6,18,.5),0 0 18px rgba(242,176,74,.35);
-    text-shadow:0 1px 3px rgba(8,6,18,.95);
-    opacity:1;visibility:visible;transition:opacity .18s,visibility .18s}
-  .message:empty{opacity:0;visibility:hidden}
-  .message .sub{display:block;font-size:.82em;font-weight:700;color:rgba(255,243,218,.85)}
+    box-shadow:0 10px 22px rgba(8,6,18,.5),0 0 18px rgba(242,176,74,.3);
+    text-shadow:0 1px 3px rgba(8,6,18,.95)}
+  /* 제약은 아래 멘트 안 두 번째 줄에 짧은 한 줄로만: 예) 2개 연속 금지 */
+  .message .sub{display:none;font-size:.84em;font-weight:800;color:#ffd9a8;margin-top:1px}
+  .message.has-sub .sub{display:block}
   .take-row{display:flex;gap:8px;margin-top:3px;flex:0 0 auto}
   /* 돌 그림·글자는 버튼 아래쪽에 모아 위쪽을 비워 둔다.
      가운데 위에 오는 '사용함'·'사용 못 함' 표시와 겹치지 않는다. */
@@ -535,18 +536,6 @@
   .take-row.many .lbl{font-size:13.5px;letter-spacing:-.5px}
   .take-row.many .dot{width:12px;height:12px}
   .take-row.many .dots{gap:3px;max-width:48px}
-  /* 규칙 경고 글씨도 하단이 아니라 바둑판 위쪽 위에 작은 알약으로 띄운다.
-     차례 안내(.message, 판 아래쪽)와 위치를 나눈다 */
-  .last-warn{position:absolute;left:50%;top:3.2%;z-index:8;pointer-events:none;
-    width:max-content;max-width:94%;box-sizing:border-box;transform:translateX(-50%);
-    text-align:center;text-wrap:balance;word-break:keep-all;
-    font-size:clamp(10.5px,3.8cqw,12.5px);color:#ffd9cc;font-weight:900;line-height:1.35;letter-spacing:-.4px;
-    padding:5px 12px;border-radius:999px;
-    background:rgba(64,30,18,.86);border:1.5px solid rgba(255,176,160,.75);
-    box-shadow:0 8px 18px rgba(8,6,18,.45);text-shadow:0 1px 3px rgba(8,6,18,.95);
-    opacity:1;visibility:visible;transition:opacity .18s,visibility .18s}
-  .last-warn:empty{opacity:0;visibility:hidden}
-
   /* ===== 선택 시간: 숫자 + 줄어드는 바, 3초 이하 빨갛게 깜빡인다 ===== */
   .timer-row{display:flex;align-items:center;gap:8px;margin-top:4px;flex:0 0 auto;min-height:32px}
   .timer-num{flex:0 0 auto;min-width:64px;text-align:center;padding:4px 8px;border-radius:999px;
@@ -611,18 +600,7 @@
   /* 상단 i 버튼 */
   .icon-btn.info-i{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:900;
     font-size:23px;color:#5a3c14}
-  /* 시간 초과 알림: 화면 가운데 잠깐 뜨는 알약.
-     아이템 설명 텍스트는 바둑판 위에 띄우지 않는다 */
-  .item-toast{position:fixed;left:50%;top:34%;z-index:36;pointer-events:none;
-    transform:translate(-50%,-50%) scale(.6);opacity:0;visibility:hidden;
-    padding:10px 20px;border-radius:999px;text-align:center;white-space:nowrap;
-    font-family:"Jua",sans-serif;font-size:21px;color:#fff8e8;
-    background:linear-gradient(180deg,rgba(90,58,20,.94),rgba(60,38,14,.94));
-    border:2.5px solid #f2b04a;box-shadow:0 0 26px rgba(242,176,74,.65),0 14px 30px rgba(8,6,18,.6);
-    transition:transform .22s cubic-bezier(.2,1.5,.4,1),opacity .22s,visibility .22s}
-  .item-toast small{display:block;font-family:"Noto Sans KR",sans-serif;font-size:12.5px;
-    font-weight:700;color:#ffe9a8;margin-top:1px}
-  .item-toast.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+  /* 시간 초과 멘트는 중간 차례 표시 한 줄로, 아이템 제약은 아래 멘트 안 짧은 한 줄로 낸다 */
   /* 폭탄·카드·돌이 날아다니는 연출 요소 */
   .fly-item{position:fixed;z-index:34;pointer-events:none;width:44px;height:44px;
     margin:-22px 0 0 -22px;filter:drop-shadow(0 6px 8px rgba(8,6,18,.55))}
@@ -1151,7 +1129,7 @@
     .intro-how{margin-top:8px}
   }
   @media (max-height:680px){
-    .ground{width:min(92%,max(140px,calc(100dvh - 458px)))}.take-btn{min-height:52px}.char-wrap{width:48px;height:72px}
+    .ground{width:min(92%,max(140px,calc(100dvh - 516px)))}.take-btn{min-height:52px}.char-wrap{width:48px;height:72px}
     .timer-num{min-width:56px;font-size:13.5px}
     /* 짧은 화면에서도 가운데 위 표시와 돌·글자가 겹치지 않게 줄인다 */
     .take-row.many .take-btn{padding-bottom:7px}
@@ -1265,7 +1243,7 @@
   .side-item-chip,.status-chip{font-size:10px;letter-spacing:-.6px;padding:2px 5px 2px 3px}
   .status-chip{padding:2px 6px}
   .seat-info .who{letter-spacing:-.5px}
-  .message{letter-spacing:-.4px;text-wrap:balance}
+  .message{letter-spacing:-.5px;white-space:nowrap}
   .remaining-pill{animation:pill-bob 2.4s ease-in-out infinite alternate}
   @keyframes pill-bob{from{transform:translateY(0)}to{transform:translateY(-2.5px)}}
   .remaining-pill .k{letter-spacing:0}
@@ -1371,7 +1349,6 @@
 <div class="hanok-shade" aria-hidden="true"></div>
 <canvas id="fireworks" aria-hidden="true"></canvas>
 <div class="result-banner" id="resultBanner" aria-hidden="true"></div>
-<div class="item-toast" id="itemToast" aria-live="polite"></div>
 
 <!-- ===== 인트로 (한 번만) ===== -->
 <div id="intro" role="dialog" aria-label="게임 인트로">
@@ -1508,7 +1485,10 @@
 
       <div class="board-zone">
         <div class="remaining-pill"><span class="k">남은 돌</span><span class="n" id="remainNum">4</span></div>
-        <div class="ground" id="ground" role="img" aria-label="가로 아홉 줄 세로 아홉 줄 바둑판"><svg class="board-grid" id="boardGrid" viewBox="0 0 800 800" aria-hidden="true"></svg><div class="stones" id="stones"></div><div class="last-warn" id="lastWarn"></div><div class="message" id="message" aria-live="polite"></div></div>
+        <div class="ground" id="ground" role="img" aria-label="가로 아홉 줄 세로 아홉 줄 바둑판"><svg class="board-grid" id="boardGrid" viewBox="0 0 800 800" aria-hidden="true"></svg><div class="stones" id="stones"></div></div>
+        <!-- 차례·이벤트 멘트: 바둑판과 내 캐릭터 사이 중간 원상태 위치·모양 그대로.
+             바둑판 위 멘트 박스는 없고, 제약은 이 멘트 안 짧은 한 줄로만 나온다 -->
+        <div class="message" id="message" aria-live="polite"><span id="messageMain">내 차례예요! 몇 개 주울까요?</span><span class="sub" id="messageSub"></span></div>
       </div>
 
       <div class="seat seat-player" id="fighterPlayer">
@@ -1544,6 +1524,7 @@
     </div>
 
     <div class="take-row" id="takeRow"></div>
+
   </section>
 </div>
 
@@ -3696,14 +3677,6 @@
       return {ok:false,reason:"지금은 못 써요"};
     return {ok:true,target:t,shielded:shielded};
   }
-  var toastTimer=null;
-  function showItemToast(title,sub){
-    var t=$("itemToast");
-    t.innerHTML=title+(sub?"<small>"+sub+"</small>":"");
-    t.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer=setTimeout(function(){t.classList.remove("show");},1650);
-  }
   /* 숫자 효과를 대상 위에 크게 띄운다 (-2, +1, 금지 3, 방패 ON …) */
   function floatNum(text,xy,cls){
     var el=document.createElement("div");
@@ -3784,7 +3757,7 @@
     itemsLeft[who][key]--;
     itemUsedThisTurn=true;
     busy=true;pauseTimer();updateHud();
-    setMessage(""); /* 아이템 설명은 판 위에 띄우지 않는다. 아이콘 연출과 숫자 효과만 보인다 */
+    /* 아이템을 써도 중간 차례 멘트는 지우지 않고 그대로 둔다 */
     var token=++moveToken;
     setCharAct(who,"act-think");
     function keepTurn(sub){
@@ -4167,7 +4140,6 @@
     pauseTimer();
     if(!$("screen-game").classList.contains("active")||busy)return;
     if(timerFor==="player"&&turn==="player"){
-      showItemToast("시간 초과!","가장 작은 수로 자동 줍기해요");
       var takes=legalTakes("player");
       if(takes.length){
         var n=Math.min.apply(null,takes);
@@ -4214,14 +4186,53 @@
     showScreen("game");
     updateHud();
     setMessage(first==="player"
-      ?"내 차례예요! "+turnSecondsForStage(stageNum)+"초 안에 몇 개 주울까요?"
+      ?"내 차례예요! 몇 개 주울까요?"
       :"컴퓨터가 먼저 주워요…");
     startTurnTimer(turn);
     if(turn==="cpu"){setCharAct("cpu","act-think");scheduleCpu();}
   }
-  /* 차례 안내는 하단이 아니라 바둑판 아래쪽 위에 표시한다. 빈 안내면 알약도 숨긴다 */
+  /* 바둑판과 캐릭터 사이 중간 차례 멘트는 원상태 그대로 늘 유지한다(사라지지 않는다).
+     제약 설명은 긴 문장으로 아래에 쌓지 않고, 아래 멘트 안 제약 표시
+     한 줄로만 짧게 낸다. 예) 2개 연속 금지 · 3개 금지 · 얼음: 최소만 */
+  var messageHtml="";
+  function renderMessage(){
+    $("messageMain").innerHTML=messageHtml||"내 차례예요! 몇 개 주울까요?";
+  }
   function setMessage(html){
-    $("message").innerHTML=html?"<span>"+html+"</span>":"";
+    if(html)messageHtml=html; /* 빈 값으로 아래 차례 멘트를 지우지 않는다 */
+    renderMessage();
+  }
+  /* 한쪽에 걸린 제약을 짧은 말로 바꾼다. 내 제약은 접두어 없이,
+     컴퓨터 제약은 앞에 '컴퓨터'를 한 번만 붙인다 */
+  function constraintParts(who,isTurn){
+    var parts=[];
+    if(isTurn&&bonusTake[who]>0)parts.push(who==="player"?"나 +1개 더 줍기":"+1개 더 줍기");
+    if(isTurn&&rule.noRepeat&&prevTake>0)parts.push(prevTake+"개 연속 금지");
+    if(banNext[who])parts.push(isTurn?banNext[who]+"개 금지"
+      :"다음 차례 "+banNext[who]+"개 금지");
+    if(freezeNext[who])parts.push("얼음: 최소만");
+    if(isTurn&&stolenCard[who])parts.push(stolenCard[who]+"개 패 빼앗김");
+    if(isTurn&&passStolen[who])parts.push("패스권 빼앗김");
+    return parts;
+  }
+  function renderConstraint(){
+    var text="";
+    if(remaining>1){
+      var mine=constraintParts("player",turn==="player");
+      var cpus=constraintParts("cpu",turn==="cpu");
+      var groups=[];
+      if(turn==="player"){
+        if(mine.length)groups.push(mine.join(" · "));
+        if(cpus.length)groups.push("컴퓨터 "+cpus.join(" · "));
+      }else{
+        if(cpus.length)groups.push("컴퓨터 "+cpus.join(" · "));
+        if(mine.length)groups.push(mine.join(" · "));
+      }
+      text=groups.join(" · ");
+    }
+    var sub=$("messageSub");
+    sub.textContent=text;
+    $("message").classList.toggle("has-sub",!!text);
   }
   function updateHud(){
     $("remainNum").textContent=remaining;
@@ -4300,24 +4311,9 @@
     $("mainBtnGame").disabled=busy;
     $("infoBtnGame").disabled=busy;
     updateItemButtons();
-    var warn="";
-    if(!busy&&turn==="player"&&remaining>1){
-      /* 아이템 효과 설명은 바둑판 위에 띄우지 않는다.
-         +1·얼음·금지 상태는 상태 칩과 버튼 표시로만 보여준다 */
-      if(bonusTake.player||freezeNext.player||banNext.player)
-        warn="";
-      else if(remaining===2&&rule.misere&&legalTakes("player").indexOf(1)>=0)
-        warn="돌이 2개예요. 1개를 주워 상대에게 마지막 1개를 남기면 이겨요!";
-      else if(rule.once)
-        warn="내 남은 숫자: "+legalTakes("player").join(" · ")+" (각자 한 번씩만 써요)";
-      else if(rule.pass)
-        warn="패스권 — 나: "+(passUsed.player?"사용함":"남음")+" · 컴퓨터: "+(passUsed.cpu?"사용함":"남음");
-      else if(rule.noRepeat&&prevTake>0)
-        warn="컴퓨터가 방금 "+prevTake+"개 버튼을 골랐어요. 같은 숫자는 못 골라요.";
-      else if(!rule.misere&&remaining<=rule.range)
-        warn="남은 돌을 한 번에 다 주우면 이겨요!";
-    }
-    $("lastWarn").textContent=warn;
+    /* 제약만 아래 멘트 안 짧은 한 줄로, 멘트 모양·위치는 원상태 그대로 둔다 */
+    renderConstraint();
+    renderMessage();
   }
   function sparkles(el){
     var ground=$("ground"),gr=ground.getBoundingClientRect(),r=el.getBoundingClientRect();
@@ -4535,7 +4531,7 @@
       updateHud();
       startTurnTimer(turn);
       if(turn==="cpu"){
-        setMessage("컴퓨터 차례예요…<span class='sub'>몇 개를 주울까요?</span>");
+        setMessage("컴퓨터 차례예요… 몇 개를 주울까요?");
         setCharAct("cpu","act-think");
         scheduleCpu();
       }else{
@@ -4552,8 +4548,8 @@
     busy=true;pauseTimer();updateHud();
     setCharAct(who,"act-think");
     setMessage(who==="player"
-      ?"내가 <b style='color:#ffc46a'>패스권</b>을 썼어요!<span class='sub'>돌을 줍지 않고 차례를 넘겨요</span>"
-      :"컴퓨터가 <b style='color:#ffc46a'>패스권</b>을 써요!<span class='sub'>돌을 줍지 않고 차례를 넘겨요</span>");
+      ?"내가 <b style='color:#ffc46a'>패스권</b>을 썼어요!"
+      :"컴퓨터가 <b style='color:#ffc46a'>패스권</b>을 써요!");
     clickSound();
     var token=++moveToken;
     setTimeout(function(){
@@ -4563,7 +4559,7 @@
       updateHud();
       startTurnTimer(turn);
       if(turn==="cpu"){
-        setMessage("컴퓨터 차례예요…<span class='sub'>몇 개를 주울까요?</span>");
+        setMessage("컴퓨터 차례예요… 몇 개를 주울까요?");
         setCharAct("cpu","act-think");
         scheduleCpu();
       }else{
@@ -4703,9 +4699,8 @@
     var n=parseInt(b.getAttribute("data-take"),10);
     if(legalTakes("player").indexOf(n)<0)return; /* 규칙에 맞는 수만 */
     var actual=n+bonusTake.player;
-    setMessage("내가 <b style='color:#ffc46a'>"+actual+"개</b>를 주웠어요!"+
-      (rule.once?"<span class='sub'>나는 "+n+"을 다시 못 써요</span>":
-       rule.noRepeat?"<span class='sub'>컴퓨터는 같은 "+n+"개 버튼을 못 골라요</span>":""));
+    /* 연속 금지 같은 제약은 다음 차례에 아래 멘트 안 짧은 한 줄로 나온다 */
+    setMessage("내가 <b style='color:#ffc46a'>"+actual+"개</b>를 주웠어요!");
     doTake("player",actual,null,n);
   });
 
@@ -4782,12 +4777,8 @@
     setMessage(reason==="tookLast"
       ?(playerWon?"내가 마지막 돌을 주웠어요!":"컴퓨터가 마지막 돌을 주웠어요…")
       :reason==="noMoves"
-      ?(playerWon
-        ?"컴퓨터 차례인데 고를 수 있는 수가 없어요. 컴퓨터가 패배를 인정했어요!"
-        :"내 차례인데 고를 수 있는 수가 없어요. 패배를 인정했어요…")
-      :(playerWon
-        ?"컴퓨터 차례에 돌이 1개만 남았어요. 컴퓨터가 패배를 인정했어요!"
-        :"내 차례에 돌이 1개만 남았어요. 패배를 인정했어요…"));
+      ?(playerWon?"컴퓨터 패배 인정!":"내 패배 인정…")
+      :(playerWon?"돌 1개, 컴퓨터 패배 인정!":"돌 1개, 내 패배 인정…"));
     /* 중앙 큰 글자 + 이기면 폭죽·색종이. 승패 효과음은 여기서 내지 않고
        결과 팝업창이 뜨는 순간에 낸다 (아래 setTimeout 참고) */
     showResultBanner(playerWon);

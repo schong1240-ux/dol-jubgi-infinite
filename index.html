@@ -2384,44 +2384,81 @@
   }
   /* ===== 징검다리 돌길 지도: 아래에서 위로 올라가는 구불구불한 길 =====
      스테이지 1이 맨 아래, 숫자가 커질수록 위로 올라간다. 길은 좌우로
-     하나씩 번갈아 꺾이지 않고, 오른쪽으로 3~4개 이어지다 왼쪽으로 3~4개,
-     때로는 2~3개만 가다 되꺾이는 식으로 불규칙하게 굽이친다(캔디크러시식).
-     아래 MAP_X_PATTERN이 그 굽이의 뼈대이고, 스테이지마다 고정된 흔들림
-     (지터)과 돌 간격 차이로 같은 모양이 그대로 반복되지 않게 한다.
-     위로 스크롤하면 끝없이 더 생성된다(상한 없음). 처음부터 90개 이상 표시.
-     내 캐릭터는 다음에 깰 스테이지 돌 위에 서 있고,
-     깨고 돌아오면 위쪽 다음 돌로 폴짝 뛰어 이동한다. ===== */
+     하나씩 번갈아 꺾이지 않고, 오른쪽으로 2~4개 이어지다 왼쪽으로 2~4개,
+     때로는 2개만 가다 되꺾이는 식으로 불규칙하게 굽이친다(캔디크러시식).
+     핵심은 구간 각도다: 스테이지 n에서 n+1로 넘어가는 구간마다 수직에서
+     꺾이는 각도를 25~60도 사이에서 랜덤으로 뽑는다(예: 1→2는 약 28도,
+     2→3은 약 59도). 바로 앞 구간과는 최소 9도, 그 앞 구간과는 최소 6도
+     차이 나게 뽑아 같은 각도가 반복되지 않고, 구간마다 가파름이 눈에
+     띄게 달라진다. 위로 스크롤하면 끝없이 더 생성된다(상한 없음).
+     처음부터 90개 이상 표시. 내 캐릭터는 다음에 깰 스테이지 돌 위에 서
+     있고, 깨고 돌아오면 위쪽 다음 돌로 폴짝 뛰어 이동한다. ===== */
   var MAP_TOP_PAD=92;      /* 맨 위 돌 위 여백(캐릭터·보름달 자리) */
   var MAP_BOTTOM_PAD=78;   /* 스테이지 1 아래 여백 */
   var mapBuilt=0;          /* 지금까지 만든 스테이지 수 */
   var mapCount=0;          /* 지금 지도에 깔린 스테이지 수(맨 위 스테이지) */
   var mapInner=null,mapPathEls=null,mapCharEl=null;
   var mapCharStage=null;   /* 캐릭터가 서 있던 스테이지(다음 도전) */
-  /* 굽이 뼈대: 오른쪽으로 몇 개, 왼쪽으로 몇 개씩 이어지는 x 위치(%).
-     진폭을 크게: 돌이 화면 폭의 15%~85%까지 좌우로 벌어지고, 한 칸마다
-     보통 16~21%씩 옆으로 이동해 올라가는 길이 30~60도로 꺾여 보인다.
-     양끝에서도 돌(반지름 31px)과 가운데 쪽 규칙 이름표가 지도 안에
-     들어가는 폭이라, 좁은 휴대폰에서도 화면 밖으로 나가지 않는다 */
-  var MAP_X_PATTERN=[30,50,70,84,66,47,29,16,34,55,74,85,67,49,31,18,
-                     38,58,76,62,44,26,15,33,53,72,84,65,46,28,17,36,
-                     56,75,61,43,25,16,35,55,74,85,66,47];
-  /* 스테이지별 위치 캐시: {x:가로 %, up:스테이지 1보다 위로 올라간 거리 px}.
+  /* 스테이지별 위치 캐시: {off:가운데에서 좌우로 벗어난 거리 px,
+     up:스테이지 1보다 위로 올라간 거리 px}. 각도를 실제 화면에서 그대로
+     재려면 가로를 %가 아니라 px로 잡아야 해서 가운데 기준 px로 둔다.
      고정 시드 난수라 새로고침·재방문해도 같은 스테이지는 늘 같은 자리다. */
   var mapPosCache=[null];
-  var mapSeed=20261226;
+  var mapSeed=20260101;
+  var mapGenWidth=0;       /* 위치를 만들 때 기준이 된 지도 너비 px */
+  var mapGenDir=1;         /* 지금 굽이가 향하는 쪽(+1 오른쪽, -1 왼쪽) */
+  var mapGenRun=0;         /* 이쪽으로 더 이어갈 구간 수 */
+  var mapGenPrevAngle=null,mapGenPrev2Angle=null;
+  function mapWidthPx(){
+    var map=$("stageMap");
+    var w=map?map.clientWidth:0;
+    if(w>0)return w;
+    /* 지도가 아직 안 보일 때는 화면 너비로 어림한다(앱 최대 520px, 좌우 여백 32px) */
+    return Math.max(300,Math.min(window.innerWidth||360,520)-32);
+  }
+  function resetMapGen(width){
+    mapPosCache=[null];mapSeed=20260101;mapGenWidth=width;
+    mapGenDir=1;mapGenRun=0;mapGenPrevAngle=null;mapGenPrev2Angle=null;
+  }
   function mapRand(){
     mapSeed=(mapSeed*1664525+1013904223)>>>0;
     return mapSeed/4294967296;
   }
   function ensureMapPos(stage){
+    if(!mapGenWidth)resetMapGen(mapWidthPx());
+    /* 돌 중심이 가운데에서 벗어날 수 있는 한계: 양끝에서도 돌(반지름 31px)이
+       지도 안에 들어가고, 규칙 이름표는 가운데 쪽에 붙어 겹치지 않는다 */
+    var bound=Math.max(110,Math.min(190,mapGenWidth/2-38));
     while(mapPosCache.length<=stage){
       var s=mapPosCache.length;
-      /* 흔들림은 작게(±1.6%) 둬 설계한 큰 진폭·꺾임이 무너지지 않게 한다 */
-      var jitter=(mapRand()*2-1)*1.6;
-      var x=MAP_X_PATTERN[(s-1)%MAP_X_PATTERN.length]+jitter;
-      x=Math.max(15,Math.min(85,x));
-      var up=s===1?0:mapPosCache[s-1].up+60+mapRand()*16;
-      mapPosCache.push({x:x,up:up});
+      if(s===1){mapPosCache.push({off:-64,up:0});continue;}
+      /* 이 구간의 각도: 25~60도 랜덤. 앞 구간과 9도, 그 앞과 6도 이상
+         차이 나게 다시 뽑아 같은 각도가 이어지거나 번갈아 반복되지 않는다 */
+      var angle,tries=0;
+      do{angle=25+mapRand()*35;tries++;}
+      while(tries<40&&((mapGenPrevAngle!==null&&Math.abs(angle-mapGenPrevAngle)<9)||
+        (mapGenPrev2Angle!==null&&Math.abs(angle-mapGenPrev2Angle)<6)));
+      /* 구간 길이는 98~114px로 비슷하게 두고 각도만 바꾸므로, 각도가 작으면
+         가파르게 높이 오르고(세로 최대 약 103px) 크면 옆으로 크게 벌어지며
+         완만하게 오른다(세로 최소 약 49px). 세로 간격이 최소 49px이라
+         돌끼리·이름표끼리 겹치지 않는다 */
+      var len=98+mapRand()*16,rad=angle*Math.PI/180;
+      var dx=len*Math.sin(rad),dy=len*Math.cos(rad);
+      if(mapGenRun<=0){
+        if(s>2)mapGenDir=-mapGenDir;
+        mapGenRun=2+Math.floor(mapRand()*3);   /* 한쪽으로 2~4구간 이어간다 */
+      }
+      var prev=mapPosCache[s-1];
+      var off=prev.off+mapGenDir*dx;
+      if(Math.abs(off)>bound){
+        /* 지도 끝에 닿으면 각도는 그대로 두고 방향만 되꺾는다 */
+        mapGenDir=-mapGenDir;
+        mapGenRun=2+Math.floor(mapRand()*3);
+        off=prev.off+mapGenDir*dx;
+      }
+      mapGenRun--;
+      mapGenPrev2Angle=mapGenPrevAngle;mapGenPrevAngle=angle;
+      mapPosCache.push({off:off,up:prev.up+dy});
     }
     return mapPosCache[stage];
   }
@@ -2430,9 +2467,10 @@
   }
   function mapNodePos(stage){
     /* 맨 위 스테이지(mapCount)를 기준으로 위아래를 뒤집어,
-       스테이지 1이 지도 맨 아래에 오게 한다 */
+       스테이지 1이 지도 맨 아래에 오게 한다. 가로는 가운데 기준 px를
+       지금 지도 너비의 %로 바꿔, 화면 너비가 달라도 각도가 그대로다 */
     var p=ensureMapPos(stage),top=ensureMapPos(Math.max(mapCount,stage));
-    return {x:p.x,y:MAP_TOP_PAD+(top.up-p.up)};
+    return {x:50+p.off/mapWidthPx()*100,y:MAP_TOP_PAD+(top.up-p.up)};
   }
   function updateMapChar(){
     if(mapCharEl)mapCharEl.querySelector("img").src=CHAR_SRC[playerKind()].normal;
@@ -2494,6 +2532,10 @@
   }
   function buildMap(count,next){
     var map=$("stageMap");
+    /* 화면 너비가 크게 바뀌었으면(회전·창 크기) 그 너비에 맞춰 길을 다시
+       만든다. 각도는 어느 너비에서도 25~60도 랜덤으로 다시 뽑힌다 */
+    var w=mapWidthPx();
+    if(!mapGenWidth||Math.abs(w-mapGenWidth)>30)resetMapGen(w);
     mapCount=count;
     map.innerHTML="";
     mapInner=document.createElement("div");

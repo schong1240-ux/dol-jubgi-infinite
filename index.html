@@ -645,6 +645,7 @@
     box-shadow:0 26px 52px rgba(5,4,16,.65);
     animation:pop .34s cubic-bezier(.2,1.45,.4,1)}
   .modal::before,.modal::after{content:"";position:absolute;left:-12px;right:-12px;height:16px;border-radius:9px;
+    pointer-events:none;
     background:linear-gradient(180deg,#a06a34,#6b3f14 60%,#4a2c0e);
     box-shadow:0 3px 7px rgba(5,4,16,.5)}
   .modal::before{top:-11px}
@@ -754,7 +755,11 @@
      족자 위·아래 나무 막대(::before/::after)가 내용과 함께 움직여
      키보드가 올라올 때 버튼을 가로질러 가리고 위쪽이 잘려 보인다.
      오버레이가 스크롤하면 막대는 창 가장자리에 그대로 붙어 있다. */
-  #authOverlay{z-index:60;background:linear-gradient(180deg,rgba(14,16,36,.72),rgba(24,13,5,.66));
+  /* 설정(70)보다 위에 둔다: 게임 중 설정에서 연 로그인 창이 설정 오버레이에
+     가려 입력칸을 못 누르는 일이 없게 한다. backdrop-filter도 빼서
+     입력칸 포커스·키보드 표시를 방해하지 않는다. */
+  #authOverlay{z-index:72;backdrop-filter:none;
+    background:linear-gradient(180deg,rgba(14,16,36,.72),rgba(24,13,5,.66));
     padding:max(16px,env(safe-area-inset-top,0px)) 20px calc(20px + var(--bottom-pad));
     overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch}
@@ -762,14 +767,14 @@
   .auth-wrap{margin:auto;width:min(364px,100%);position:relative}
   /* 로그인 창 위에 서서 통통 뛰는 대표 캐릭터 (선택한 캐릭터, 없으면 기본).
      발이 창 위쪽 나무 막대에 닿게 살짝 겹쳐 세운다 */
+  /* 높이 전환 애니메이션을 두지 않는다: 입력칸을 누른 순간 캐릭터가
+     천천히 줄며 입력칸 위치가 움직이면 휴대폰 키보드가 열리다 닫힌다 */
   .auth-hero{position:relative;z-index:2;height:156px;margin-bottom:-24px;
-    display:grid;place-items:end center;pointer-events:none;
-    transition:height .25s ease,margin-bottom .25s ease}
+    display:grid;place-items:end center;pointer-events:none}
   .auth-hero img{position:relative;z-index:2;height:148px;width:auto;max-width:190px;
     object-fit:contain;object-position:bottom center;transform-origin:50% 100%;
     filter:drop-shadow(0 8px 8px rgba(8,6,18,.5));
-    animation:auth-hero-bounce 1.15s ease-in-out infinite;
-    transition:height .25s ease}
+    animation:auth-hero-bounce 1.15s ease-in-out infinite}
   @keyframes auth-hero-bounce{
     0%,100%{transform:translateY(0) rotate(-1.6deg) scale(1.03,.96)}
     32%{transform:translateY(-15px) rotate(1.6deg) scale(.98,1.03)}
@@ -817,7 +822,9 @@
   @keyframes auth-bubble-bob{
     0%,100%{transform:translateY(0) rotate(2.5deg)}
     50%{transform:translateY(-6px) rotate(-1.5deg)}}
-  .auth-modal{max-width:364px;text-align:left;padding:32px 22px 14px}
+  /* 로그인 창은 팝 모션 없이 바로 뜬다: 창이 움직이는 동안 입력칸을
+     누르면 포커스만 잡히고 키보드가 안 뜨는 일이 생긴다 */
+  .auth-modal{max-width:364px;text-align:left;padding:32px 22px 14px;animation:none}
   /* 짧은 화면·키보드가 올라온 높이에서는 캐릭터를 줄여
      입력창과 버튼이 한눈에 들어오게 한다 */
   @media (max-height:720px){
@@ -857,8 +864,10 @@
   .auth-sub:empty{display:none}
   .auth-field{margin-bottom:8px}
   .auth-field label{display:block;font-size:13.5px;font-weight:900;color:#5a3c14;margin:0 2px 3px}
-  .auth-field input{width:100%;min-height:48px;border-radius:14px;padding:0 14px;
+  .auth-field input{position:relative;z-index:1;width:100%;min-height:52px;border-radius:14px;padding:0 14px;
     font-family:inherit;font-size:16px;font-weight:700;color:#3d2a16;
+    pointer-events:auto;touch-action:manipulation;
+    -webkit-user-select:text;user-select:text;
     background:#fffdf4;border:2px solid #c9a35e;box-shadow:inset 0 2px 5px rgba(122,79,28,.14)}
   .auth-field input::placeholder{color:#b39a6d;font-weight:500}
   .auth-field input:focus{outline:3px solid rgba(242,176,74,.75);outline-offset:1px;border-color:#d99a3e}
@@ -1213,10 +1222,10 @@
   @keyframes pill-bob{from{transform:translateY(0)}to{transform:translateY(-2.5px)}}
   .remaining-pill .k{letter-spacing:0}
 
-  /* 로그인: 안내 글자 자간, 가입하기 버튼이 살짝 통통 뛴다 */
+  /* 로그인: 안내 글자 자간. 가입하기 버튼은 움직이지 않게 둔다:
+     버튼이 계속 움직이면 눌렀을 때 포커스·키보드 표시가 흔들린다 */
   .auth-sub,.guest-sub{letter-spacing:-.5px}
-  .auth-signup-small{letter-spacing:-.5px;animation:signup-bob 1.7s ease-in-out infinite alternate}
-  @keyframes signup-bob{from{transform:translateY(0)}to{transform:translateY(-2.5px)}}
+  .auth-signup-small{letter-spacing:-.5px}
   .big-btn,.guest-btn{letter-spacing:-.5px}
 
   /* 캐릭터 선택: 이름표가 카드 밖으로 넘치지 않게,
@@ -1475,12 +1484,14 @@
     <form id="authForm" novalidate>
       <div class="auth-field">
         <label for="authId">아이디</label>
-        <input id="authId" type="text" autocomplete="username" autocapitalize="none"
+        <input id="authId" name="username" type="text" inputmode="text" enterkeyhint="next"
+          autocomplete="username" autocapitalize="none"
           autocorrect="off" spellcheck="false" maxlength="16" placeholder="영문·숫자 3~16자">
       </div>
       <div class="auth-field">
         <label for="authPw">비밀번호</label>
-        <input id="authPw" type="password" autocomplete="current-password" autocapitalize="none"
+        <input id="authPw" name="password" type="password" enterkeyhint="go"
+          autocomplete="current-password" autocapitalize="none"
           autocorrect="off" spellcheck="false" maxlength="32" placeholder="4자 이상">
       </div>
       <div class="auth-error" id="authError" role="alert"></div>
@@ -1568,7 +1579,8 @@
       <div class="delete-warn" id="deleteWarn"></div>
       <div class="auth-field" id="deletePwField">
         <label for="deletePw">비밀번호 확인</label>
-        <input id="deletePw" type="password" autocomplete="current-password" autocapitalize="none"
+        <input id="deletePw" name="delete-password" type="password" enterkeyhint="done"
+          autocomplete="current-password" autocapitalize="none"
           autocorrect="off" spellcheck="false" maxlength="32" placeholder="비밀번호를 입력해 주세요">
       </div>
       <div class="auth-error" id="deleteError" role="alert"></div>
@@ -4824,12 +4836,27 @@
     $("authHeroBubble").textContent=authMode==="signup"?"반가워! 같이 하자":"한 판 할까?";
   }
   $("authId").addEventListener("input",renderAuthHero);
-  /* 키보드 대응: 보이는 영역(visualViewport)에 오버레이를 맞추고,
-     입력 중에는 캐릭터를 줄인 뒤 입력창이 보이게 스크롤한다.
-     스크롤은 오버레이가 맡아 나무 막대가 버튼을 가리지 않는다. */
+  /* 키보드 대응: 입력칸을 누르면 휴대폰 키보드가 뜨고 그대로 입력돼야 한다.
+     - 포커스 순간 오버레이 높이·위치를 건드리지 않는다. 키보드가 실제로
+       열린 뒤(보이는 영역이 줄어든 뒤)에만 오버레이를 그 높이에 맞춘다.
+     - scrollIntoView는 바깥 화면까지 스크롤해 키보드를 닫을 수 있어 쓰지
+       않고, 필요할 때 오버레이 안쪽만 살짝 스크롤한다.
+     - 이미 포커스된 칸은 다시 눌러도 키보드가 안 뜨는 휴대폰이 있다.
+       키보드가 닫힌 채 포커스만 남아 있으면, 누르는 순간(사용자 동작
+       안에서) 포커스를 뺐다 다시 줘서 키보드를 다시 띄운다.
+     로그인·가입은 같은 입력칸을 쓰므로 둘 다 이 처리를 받는다.
+     계정 삭제 비밀번호 칸도 같은 방식으로 맞춘다. */
+  var vvBaseH=0,vvBaseW=0;
+  function keyboardOpen(){
+    var vv=window.visualViewport;
+    if(!vv)return false;
+    if(Math.abs(vv.width-vvBaseW)>40){vvBaseW=vv.width;vvBaseH=vv.height;}
+    if(vv.height>vvBaseH)vvBaseH=vv.height;
+    return vvBaseH-vv.height>80;
+  }
   function syncAuthViewport(){
     var overlay=$("authOverlay"),vv=window.visualViewport;
-    if(vv&&overlay.classList.contains("open")){
+    if(vv&&overlay.classList.contains("open")&&keyboardOpen()){
       overlay.style.height=vv.height+"px";
       overlay.style.top=vv.offsetTop+"px";
       overlay.style.bottom="auto";
@@ -4839,24 +4866,56 @@
   }
   if(window.visualViewport){
     visualViewport.addEventListener("resize",syncAuthViewport);
-    visualViewport.addEventListener("scroll",syncAuthViewport);
   }
-  ["authId","authPw"].forEach(function(id){
-    $(id).addEventListener("focus",function(){
+  ["authId","authPw","deletePw"].forEach(function(id){
+    var input=$(id),isAuth=id!=="deletePw";
+    input.addEventListener("focus",function(){
+      input._focusedAt=Date.now();
+      if(!isAuth)return;
       $("authOverlay").classList.add("kb-open");
-      syncAuthViewport();
       setTimeout(function(){
-        if(document.activeElement===$(id)&&$("authOverlay").classList.contains("open"))
-          $(id).scrollIntoView({block:"center"});
-      },340);
+        var overlay=$("authOverlay");
+        if(document.activeElement!==input||!overlay.classList.contains("open"))return;
+        var vv=window.visualViewport;
+        var visibleBottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+        var rect=input.getBoundingClientRect();
+        if(rect.bottom>visibleBottom-12)
+          overlay.scrollTop+=rect.bottom-(visibleBottom-12)+16;
+      },500);
     });
-    $(id).addEventListener("blur",function(){
+    input.addEventListener("blur",function(){
+      if(!isAuth)return;
       setTimeout(function(){
         var active=document.activeElement;
-        if(active!==$("authId")&&active!==$("authPw"))
+        if(active!==$("authId")&&active!==$("authPw")){
           $("authOverlay").classList.remove("kb-open");
+          syncAuthViewport();
+        }
       },120);
     });
+    /* 포커스만 잡히고 키보드가 안 떴거나, 키보드를 내린 뒤 같은 칸을
+       다시 누른 경우: 누르는 동작 안에서 다시 포커스해 키보드를 띄운다.
+       방금 눌러 포커스된 칸(키보드 뜨는 중)은 건드리지 않는다. */
+    input.addEventListener("click",function(){
+      if(document.activeElement!==input)return;
+      if(Date.now()-(input._focusedAt||0)<700)return;
+      if(keyboardOpen())return;
+      var start=null,end=null;
+      try{start=input.selectionStart;end=input.selectionEnd;}catch(e){}
+      input.blur();
+      input.focus();
+      if(start!==null){
+        try{input.setSelectionRange(start,end);}catch(e){}
+      }
+    });
+  });
+  /* 아이디 칸에서 키보드 '다음/완료'를 누르면 비밀번호 칸으로 넘어간다.
+     빈 비밀번호로 로그인 시도가 나가 오류가 뜨지 않게 한다. */
+  $("authId").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){
+      e.preventDefault();
+      $("authPw").focus();
+    }
   });
   function syncAuthMode(){
     var signup=authMode==="signup";
@@ -4874,6 +4933,14 @@
   }
   function showAuth(){
     authMode="login";syncAuthMode();
+    /* 게임 중 설정에서 열어도 설정·랭킹·설명·캐릭터 창이 로그인 창 위에
+       남아 입력칸을 가리지 않게 먼저 닫고, 닫힌 창의 버튼에 남은
+       포커스도 빼서 입력칸을 누르면 바로 키보드가 뜨게 한다 */
+    ["settingsOverlay","rankingOverlay","infoOverlay","charOverlay"].forEach(function(id){
+      $(id).classList.remove("open");
+    });
+    var active=document.activeElement;
+    if(active&&active!==$("authId")&&active!==$("authPw")&&active.blur)active.blur();
     var overlay=$("authOverlay");
     overlay.classList.remove("kb-open");
     overlay.classList.add("open");

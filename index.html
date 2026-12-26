@@ -520,7 +520,7 @@
   .item-btn[data-item="fan"]{background:linear-gradient(180deg,#c98a3a,#9a5f1c);box-shadow:0 5px 0 #6b3f0e,0 10px 18px rgba(8,6,18,.5)}
   .item-btn[data-item="shield"]{background:linear-gradient(180deg,#7a8a9a,#4a5a6b);box-shadow:0 5px 0 #2e3c47,0 10px 18px rgba(8,6,18,.5)}
   .item-btn[data-item="bowlback"]{background:linear-gradient(180deg,#3a7a8a,#1f4a5f);box-shadow:0 5px 0 #12303c,0 10px 18px rgba(8,6,18,.5)}
-  .item-btn[data-item="gold"]{background:linear-gradient(180deg,#d9a03a,#a86e14);box-shadow:0 5px 0 #6b4708,0 10px 18px rgba(8,6,18,.5)}
+  .item-btn[data-item="gold"]{background:linear-gradient(135deg,#e0aa3e,#a86e14 55%,#6b3560);box-shadow:0 5px 0 #6b4708,0 10px 18px rgba(8,6,18,.5)}
   .item-btn:active:not(:disabled){transform:translateY(4px)}
   .item-btn .item-count{position:absolute;top:-8px;right:-4px;min-width:24px;height:24px;padding:0 5px;
     border-radius:999px;display:grid;place-items:center;font-family:"Jua",sans-serif;font-size:13px;color:#5a3c14;
@@ -556,7 +556,8 @@
   .status-chip.ice{background:linear-gradient(180deg,#5a9ac9,#2e6b9a)}
   .status-chip.shield{background:linear-gradient(180deg,#7a8a9a,#4a5a6b)}
   .status-chip.info{background:rgba(253,243,218,.92);color:#7a5c38;border-color:rgba(168,127,62,.6)}
-  .status-chip.gold{background:linear-gradient(180deg,#d9a03a,#a86e14)}
+  .status-chip.plus{background:linear-gradient(180deg,#d9a03a,#a86e14)}
+  .status-chip.turn-chip{background:linear-gradient(180deg,#eda83e,#c95f10)}
   .status-chip.none{background:transparent;color:rgba(253,243,218,.65);border-color:rgba(253,243,218,.3)}
   /* 아이템 사용 시 숫자 효과 표시 (-2, +1, 금지 3 …) */
   .float-num{position:fixed;z-index:37;pointer-events:none;transform:translate(-50%,-50%);
@@ -2822,19 +2823,23 @@
      한 번씩 따로 쓰므로 사용 기록도 따로 둔다. 내가 2를 써도 컴퓨터는
      2를 쓸 수 있고, 컴퓨터가 5를 써도 나는 5를 쓸 수 있다. */
   var usedBy={player:{},cpu:{}};
-  /* 패스권 사용 여부(각자 한 번), 직전에 상대가 주운 개수(연속 금지용) */
+  /* 패스권 사용 여부(각자 한 번), 직전에 상대가 고른 숫자 버튼
+     (연속 금지용이라 플러스마이너스 보너스 +1은 세지 않는다) */
   var passUsed={player:false,cpu:false};
   var prevTake=0;
   /* 아이템 12종 중 캐릭터마다 3개씩, 각 한 판에 1개씩. 한 차례에는
      아이템을 1개만 쓸 수 있다(itemUsedThisTurn).
-     banNext=다음 차례 금지 숫자(패 빼앗기·숫자 봉인),
+     banNext=다음 차례 금지 숫자(패 빼앗기·숫자 봉인·플러스마이너스),
      freezeNext=다음 차례 가장 작은 수만(얼음 족쇄),
-     shieldOn=상대 아이템 1개를 막는 방패, itemBonus=황금 돌 승리 보너스. */
+     shieldOn=상대 아이템 1개를 막는 방패,
+     bonusTake=플러스마이너스로 이번 차례 고른 숫자보다 1개 더 줍기,
+     lastTakeActual=상대가 방금 실제로 주운 개수(되감기용). */
   var itemsLeft={player:{},cpu:{}};
   var banNext={player:0,cpu:0};
   var freezeNext={player:false,cpu:false};
   var shieldOn={player:false,cpu:false};
-  var itemBonus={player:0,cpu:0};
+  var bonusTake={player:0,cpu:0};
+  var lastTakeActual=0;
   var itemUsedThisTurn=false;
   var stolenCard={player:0,cpu:0};   /* 빼앗긴 카드 숫자(한 번씩 규칙) */
   var passStolen={player:false,cpu:false};
@@ -2862,38 +2867,42 @@
      막힘 판정이 모두 이 엔진을 쓴다. ===== */
   function legalMovesState(rl,st){
     if(st.r<=0)return [];
-    if(st.r===1)return rl.misere?[]:[{take:1,pass:false}];
+    if(st.r===1)return rl.misere?[]:[{take:1,base:1,pass:false}];
     var out=[],mask=st.turn==="cpu"?st.cpuMask:st.playerMask;
-    var ban=st.turn==="cpu"?st.banCpu:st.banPlayer; /* 패 빼앗기: 이번 차례 금지 숫자 */
+    var ban=st.turn==="cpu"?st.banCpu:st.banPlayer; /* 이번 차례 금지 숫자 */
+    var bonus=st.turn==="cpu"?(st.bonusCpu||0):(st.bonusPlayer||0);
     rl.takes.forEach(function(n){
       if(rl.once&&(mask&(1<<(n-1))))return; /* 자기 기록에서 쓴 숫자만 제외 */
       if(rl.noRepeat&&n===st.prev)return;
       if(ban&&n===ban)return;
-      if(rl.misere&&n>=st.r)return; /* 마지막 돌은 줍지 않는다 */
-      if(!rl.misere&&n>st.r)return;
-      out.push({take:n,pass:false});
+      var actual=n+bonus; /* 플러스마이너스: 고른 숫자보다 1개 더 줍는다 */
+      if(rl.misere&&actual>=st.r)return; /* 마지막 돌은 줍지 않는다 */
+      if(!rl.misere&&actual>st.r)return;
+      out.push({take:actual,base:n,pass:false});
     });
     /* 얼음 족쇄: 숫자 줍기는 가장 작은 수만 (패스권은 그대로 쓸 수 있다) */
     if(st.turn==="cpu"?st.freezeCpu:st.freezePlayer){
-      if(out.length>1)out=[out.reduce(function(a,b){return b.take<a.take?b:a;})];
+      if(out.length>1)out=[out.reduce(function(a,b){return b.base<a.base?b:a;})];
     }
     if(rl.pass&&!(st.turn==="cpu"?st.cpuPass:st.playerPass))
-      out.push({take:0,pass:true});
+      out.push({take:0,base:0,pass:true});
     return out;
   }
   function nextState(rl,st,move){
-    var ns={r:st.r-move.take,prev:move.take,
+    var ns={r:st.r-move.take,prev:move.base||move.take,
       cpuMask:st.cpuMask,playerMask:st.playerMask,
       cpuPass:st.cpuPass,playerPass:st.playerPass,
       banCpu:st.banCpu||0,banPlayer:st.banPlayer||0,
       freezeCpu:!!st.freezeCpu,freezePlayer:!!st.freezePlayer,
+      bonusCpu:st.bonusCpu||0,bonusPlayer:st.bonusPlayer||0,
       turn:st.turn==="cpu"?"player":"cpu"};
-    /* 금지 숫자·얼음은 그 차례가 지나면 풀린다 */
-    if(st.turn==="cpu"){ns.banCpu=0;ns.freezeCpu=false;}
-    else{ns.banPlayer=0;ns.freezePlayer=false;}
+    /* 금지 숫자·얼음·보너스는 그 차례가 지나면 풀린다 */
+    if(st.turn==="cpu"){ns.banCpu=0;ns.freezeCpu=false;ns.bonusCpu=0;}
+    else{ns.banPlayer=0;ns.freezePlayer=false;ns.bonusPlayer=0;}
     if(rl.once&&move.take>0){
-      if(st.turn==="cpu")ns.cpuMask|=(1<<(move.take-1));
-      else ns.playerMask|=(1<<(move.take-1));
+      var base=move.base||move.take; /* 카드는 고른 숫자만 쓴다(보너스 +1은 카드 없음) */
+      if(st.turn==="cpu")ns.cpuMask|=(1<<(base-1));
+      else ns.playerMask|=(1<<(base-1));
     }
     if(move.pass){
       if(st.turn==="cpu")ns.cpuPass=true;else ns.playerPass=true;
@@ -2905,12 +2914,14 @@
       cpuMask:usedMask("cpu"),playerMask:usedMask("player"),
       cpuPass:passUsed.cpu,playerPass:passUsed.player,
       banCpu:banNext.cpu,banPlayer:banNext.player,
-      freezeCpu:freezeNext.cpu,freezePlayer:freezeNext.player,turn:whoTurn};
+      freezeCpu:freezeNext.cpu,freezePlayer:freezeNext.player,
+      bonusCpu:bonusTake.cpu,bonusPlayer:bonusTake.player,turn:whoTurn};
   }
+  /* 고를 수 있는 숫자 버튼 목록(보너스 +1을 더하기 전 숫자) */
   function legalTakes(who){
     return legalMovesState(rule,currentState(who))
       .filter(function(m){return !m.pass;})
-      .map(function(m){return m.take;});
+      .map(function(m){return m.base;});
   }
   function hasLegalMove(who){
     return legalMovesState(rule,currentState(who)).length>0;
@@ -3079,15 +3090,19 @@
     }
   }
   /* ===== 아이템 12종 (캐릭터마다 3개씩, 각 한 판에 1개, 한 차례에 1개만) =====
-     모든 아이템은 상대나 판에 숫자로 보이는 효과를 준다.
-     - 돌 치우기(망치 -1·폭탄 -2·대형 폭탄 -3)와 바람 부채는 차례를 넘긴다.
-       치운 돌은 주운 돌로 세지 않고, 한 번씩 카드도 쓰지 않는다.
-     - 돌 얹기(+1·+2), 패 빼앗기, 숫자 봉인, 얼음 족쇄, 방패, 통 비우기,
-       황금 돌은 쓰고 나서 같은 차례에 숫자를 골라 줍는다.
-     아이템으로 바로 이기는 상태(상대에게 1개만 남기기, 고를 수 없게
-     만들기)는 사용 가능 여부를 미리 계산해 막는다. 규칙 12종 모두에서
-     쓸 수 있게 만들었고, 규칙마다 대상이 달라지는 패 빼앗기·숫자 봉인은
-     그 규칙에 맞는 숫자를 골라 표시한다. */
+     모든 아이템은 상대나 판에 숫자로 보이는 효과를 준다. 점수만 바꾸는
+     아이템은 없다.
+     - 돌 치우기(망치 -1·폭탄 -2·대형 폭탄 -3)는 던진 뒤에도 쓴 쪽
+       차례가 이어져서 바로 숫자를 골라 줍는다. 치운 돌은 주운 돌로
+       세지 않고, 한 번씩 카드도 쓰지 않는다.
+     - 바람 부채만 차례를 넘긴다.
+     - 돌 얹기(+1·+2), 패 빼앗기, 숫자 봉인, 얼음 족쇄, 방패, 되감기,
+       플러스마이너스도 쓰고 나서 같은 차례에 숫자를 골라 줍는다.
+     아이템으로 바로 이기는 상태(상대에게 1개만 남기기, 마지막 돌까지
+     줍기, 상대가 고를 수 없게 만들기)와 내가 고를 수 없게 되는 상태는
+     사용 가능 여부를 미리 계산해 막는다. 규칙 12종 모두에서 쓸 수 있게
+     만들었고, 규칙마다 대상이 달라지는 패 빼앗기·숫자 봉인·
+     플러스마이너스는 그 규칙에 맞는 숫자를 골라 표시한다. */
   var ITEM_ICON={
     hammer:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="6" rx="2" fill="#8a8fa8" stroke="#fdf3da" stroke-width="1.5" transform="rotate(-18 9.5 7)"/><rect x="11" y="8" width="3.6" height="12" rx="1.6" fill="#a06a34" stroke="#fdf3da" stroke-width="1.2" transform="rotate(-18 12.8 14)"/><path d="M19 3l.6 1.7L21.3 5.3l-1.7.6L19 7.6l-.6-1.7-1.7-.6 1.7-.6z" fill="#ffc46a"/></svg>',
     bomb:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="14" r="7.5" fill="#26262e" stroke="#fdf3da" stroke-width="1.6"/><ellipse cx="7.4" cy="11.2" rx="2.4" ry="1.7" fill="rgba(255,255,255,.75)" transform="rotate(-24 7.4 11.2)"/><rect x="12.6" y="4.6" width="4.6" height="3.4" rx="1" fill="#8a6528" transform="rotate(28 14.9 6.3)"/><path d="M16.4 4.4q2.6-2.2 4.6-.6" fill="none" stroke="#c9a35e" stroke-width="1.7" stroke-linecap="round"/><path d="M21.4 1.6l.7 1.9 1.9-.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z" fill="#ffc46a"/></svg>',
@@ -3099,15 +3114,15 @@
     freeze:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g stroke="#bfe6ff" stroke-width="2.1" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M12 3l-2.4 2.6M12 3l2.4 2.6M12 21l-2.4-2.6M12 21l2.4-2.6"/></g><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg>',
     fan:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21L4.5 8.5A9.5 9.5 0 0 1 19.5 8.5z" fill="#f2b04a" stroke="#fdf3da" stroke-width="1.5"/><path d="M12 21L7.5 6.8M12 21V5.2M12 21l4.5-14.2" stroke="#c9761a" stroke-width="1.6"/><circle cx="12" cy="21" r="1.8" fill="#8a6528"/></svg>',
     shield:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6v6.2c0 4.6-3 7.6-7 9.2-4-1.6-7-4.6-7-9.2V5.6z" fill="#7a8a9a" stroke="#fdf3da" stroke-width="1.6"/><path d="M12 5.6v13.2M7.6 7.4c.2 3.4 1.8 5.8 4.4 7.4 2.6-1.6 4.2-4 4.4-7.4" fill="none" stroke="#dfe9f2" stroke-width="1.6"/></svg>',
-    bowlback:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h16c0 4.4-3.4 7.4-8 7.4S4 17.4 4 13z" fill="#a06a34" stroke="#fdf3da" stroke-width="1.5"/><ellipse cx="12" cy="13" rx="8" ry="2.2" fill="#54350f"/><circle cx="9" cy="11.4" r="2.6" fill="#26262e" stroke="#fdf3da"/><circle cx="14.6" cy="11.4" r="2.6" fill="#fdf3da" stroke="#8a6528"/><path d="M19.5 3.5A9 9 0 0 1 21 9" fill="none" stroke="#7fd8c8" stroke-width="2.1" stroke-linecap="round"/><path d="M21.4 4.6l-.3 4-3.8-1.3z" fill="#7fd8c8"/></svg>',
-    gold:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.6" fill="#f2b04a" stroke="#fdf3da" stroke-width="1.7"/><ellipse cx="9.2" cy="10" rx="2.6" ry="1.8" fill="rgba(255,255,255,.85)" transform="rotate(-24 9.2 10)"/><path d="M12 8.6l1.3 2.7 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" fill="#8a5a10"/></svg>'};
+    bowlback:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="5.2" fill="#26262e" stroke="#fdf3da" stroke-width="1.5"/><ellipse cx="10.2" cy="11.4" rx="1.8" ry="1.2" fill="rgba(255,255,255,.8)" transform="rotate(-24 10.2 11.4)"/><path d="M19.8 7.2A9 9 0 1 0 21 13" fill="none" stroke="#7fd8c8" stroke-width="2.3" stroke-linecap="round"/><path d="M20.2 3.4l-.2 4.2-4-1.2z" fill="#7fd8c8"/></svg>',
+    gold:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="#f2b04a" stroke="#fdf3da" stroke-width="1.7"/><ellipse cx="9.4" cy="8.8" rx="2.4" ry="1.6" fill="rgba(255,255,255,.85)" transform="rotate(-24 9.4 8.8)"/><path d="M8.4 7.6v4.8M6 10h4.8" stroke="#5d3a12" stroke-width="2.2" stroke-linecap="round"/><path d="M14.6 15.6h4.8" stroke="#5d3a12" stroke-width="2.2" stroke-linecap="round"/></svg>'};
   var ITEM_DEFS=[
-    {key:"hammer",name:"망치",short:"망치",effect:"돌 -1 · 차례 넘김",btnEff:"-1개, 차례 넘김",
-     desc:"판 위 돌 1개를 쳐서 없애고 차례를 넘겨요. 1개를 주운 것과 같은 효과지만, 주운 돌로 세지 않고 한 번씩 카드도 쓰지 않아요."},
-    {key:"bomb",name:"폭탄",short:"폭탄",effect:"돌 -2 · 차례 넘김",btnEff:"-2개, 차례 넘김",
-     desc:"폭탄을 던져 판 위 돌 2개를 날려버리고 차례를 넘겨요. 내가 줍는 게 아니라 돌 2개가 사라지는 거예요. 2개를 주운 것과 같은 효과지만 통에 들어가지 않고 카드도 쓰지 않아요."},
-    {key:"bigbomb",name:"대형 폭탄",short:"큰폭탄",effect:"돌 -3 · 차례 넘김",btnEff:"-3개, 차례 넘김",
-     desc:"판 위 돌 3개를 한 번에 날려버리고 차례를 넘겨요. 폭탄보다 1개 더 없애는 강한 아이템이에요."},
+    {key:"hammer",name:"망치",short:"망치",effect:"돌 -1 · 차례 이어짐",btnEff:"-1개 · 차례 유지",
+     desc:"판 위 돌 1개를 쳐서 없애요. 차례가 넘어가지 않아서 던진 뒤에도 내 차례가 이어져 바로 숫자를 골라 주워요. 컴퓨터가 쓰면 컴퓨터 차례가 이어져요. 없앤 돌은 주운 돌로 세지 않고 한 번씩 카드도 쓰지 않아요. 바로 이기는 자리가 되면 쓸 수 없어요."},
+    {key:"bomb",name:"폭탄",short:"폭탄",effect:"돌 -2 · 차례 이어짐",btnEff:"-2개 · 차례 유지",
+     desc:"폭탄을 던져 판 위 돌 2개를 날려버려요. 차례가 넘어가지 않아서 던진 뒤에도 내 차례가 이어져 바로 숫자를 골라 주워요. 컴퓨터가 쓰면 컴퓨터 차례가 이어져요. 내가 줍는 게 아니라 돌 2개가 사라지는 거라 통에 들어가지 않고 카드도 쓰지 않아요. 바로 이기는 자리가 되면 쓸 수 없어요."},
+    {key:"bigbomb",name:"대형 폭탄",short:"큰폭탄",effect:"돌 -3 · 차례 이어짐",btnEff:"-3개 · 차례 유지",
+     desc:"판 위 돌 3개를 한 번에 날려버려요. 차례가 넘어가지 않아서 던진 뒤에도 내 차례가 이어져 바로 숫자를 골라 주워요. 컴퓨터가 쓰면 컴퓨터 차례가 이어져요. 폭탄보다 1개 더 없애는 강한 아이템이에요. 바로 이기는 자리가 되면 쓸 수 없어요."},
     {key:"back",name:"돌 되돌리기",short:"되돌리기",effect:"판에 돌 +1",btnEff:"판 +1개",
      desc:"판에 돌 1개를 되돌려 놓아요. 차례는 넘어가지 않아서, 쓰고 나서 바로 숫자를 골라 주워요. 남은 돌 수의 홀짝을 바꾸는 데 써요."},
     {key:"add2",name:"돌 얹기",short:"얹기",effect:"판에 돌 +2",btnEff:"판 +2개",
@@ -3122,12 +3137,12 @@
      desc:"돌을 하나도 줍지 않고 차례를 상대에게 넘겨요. 패스권 규칙의 패스권과는 별개로 쓸 수 있어요. 남은 돌 그대로 상대 차례가 돼요."},
     {key:"shield",name:"방패",short:"방패",effect:"상대 아이템 1개 막기",btnEff:"아이템 1개 막기",
      desc:"방패를 세워요. 상대가 다음에 쓰는 아이템 1개의 효과를 없애고, 상대 아이템만 소모돼요. 상대의 방패 아이템은 막지 못해요. 방패가 있는지는 상태 줄에 표시돼요."},
-    {key:"bowlback",name:"통 비우기",short:"통비우기",effect:"상대 통 -2 · 판 +2",btnEff:"상대 통2→판+2",
-     desc:"상대 바둑통에서 돌 2개를 꺼내 판으로 되돌려 놓아요. 상대 통은 2개 줄고 판 돌은 2개 늘어요. 상대 통에 돌이 2개 이상 있어야 쓸 수 있어요."},
-    {key:"gold",name:"황금 돌",short:"황금돌",effect:"상대 통 -1 · 내 통 +1 · +30점",btnEff:"통 1개 뺏기 +30",
-     desc:"상대 바둑통에서 돌 1개를 빼앗아 내 통에 넣어요. 이 판을 이기면 보너스 30점이 더 붙어요. 상대 통에 돌이 1개 이상 있어야 쓸 수 있어요."}];
+    {key:"bowlback",name:"되감기",short:"되감기",effect:"상대 지난 수 되돌리기",btnEff:"지난 수 되돌리기",
+     desc:"상대가 방금 주운 돌을 전부 판으로 되돌려 놓아요. 상대 지난 수가 없던 일이 되고 판 돌이 그만큼 늘어나서, 쓰고 나서 바로 숫자를 골라 주워요. 망치·폭탄으로 사라진 돌과 한 번씩 카드에서 쓴 숫자는 돌아오지 않아요. 상대가 패스했거나 아직 둔 수가 없으면 쓸 수 없어요."},
+    {key:"gold",name:"플러스마이너스",short:"±돌",effect:"나 +1개 더 · 상대 숫자 1개 금지",btnEff:"+1 · 상대 금지",
+     desc:"플러스: 쓰고 나서 숫자를 고르면 고른 개수보다 1개 더 주워요. 예를 들어 2개 버튼을 누르면 3개를 주워요. 마이너스: 상대는 다음 차례에 가장 작은 숫자를 못 써요. 금지된 숫자는 상대 쪽 상태 줄에 표시돼요. 패스권을 쓰면 +1개 보너스는 사라져요. 바로 이기거나 상대가 고를 수 없게 되는 자리에서는 쓸 수 없어요."}];
   var ITEM_REMOVAL={hammer:1,bomb:2,bigbomb:3};
-  var ITEM_ADD={back:1,add2:2,bowlback:2};
+  var ITEM_ADD={back:1,add2:2};
   var CHAR_SHORT={male:"동그란 안경",photo:"네모 안경",man2:"자주 한복",boy:"안경 아이",
     block:"블록 남자",female:"파란 한복",greenw:"초록 한복",woman2:"분홍 한복",
     girl:"안경 소녀",blockw:"블록 여자"};
@@ -3161,16 +3176,25 @@
     }).join("");
     updateItemButtons();
   }
-  /* 양쪽 상태 칩: 금지 숫자·얼음·방패·패스권·황금 보너스.
+  /* 양쪽 상태 칩: 지금 차례·＋1개 더 줍기·금지 숫자·얼음·방패·패스권.
      위쪽 컴퓨터 줄과 아래쪽 내 줄이 같은 모양이라 한눈에 비교된다. */
   function statusChipsHtml(who){
     var chips=[];
+    if(turn===who&&remaining>1)
+      chips.push('<span class="status-chip turn-chip">지금 차례</span>');
+    if(bonusTake[who]>0)
+      chips.push('<span class="status-chip plus">＋1개 더 줍기</span>');
     if(freezeNext[who])chips.push('<span class="status-chip ice">얼음: 가장 작은 수만</span>');
     if(banNext[who])chips.push('<span class="status-chip">금지 '+banNext[who]+'개</span>');
     if(banNext[who]||freezeNext[who]){
-      var possible=rule.takes.filter(function(n){
-        return n!==banNext[who]&&!(rule.once&&usedBy[who][n]);});
-      if(freezeNext[who]&&possible.length)possible=[Math.min.apply(null,possible)];
+      var possible;
+      if(turn===who&&remaining>1){
+        possible=legalTakes(who);
+      }else{
+        possible=rule.takes.filter(function(n){
+          return n!==banNext[who]&&!(rule.once&&usedBy[who][n]);});
+        if(freezeNext[who]&&possible.length)possible=[Math.min.apply(null,possible)];
+      }
       if(possible.length)
         chips.push('<span class="status-chip info">고를 수 있는 수 '+possible.join("·")+'</span>');
     }
@@ -3179,8 +3203,6 @@
     if(shieldOn[who])chips.push('<span class="status-chip shield">방패 있음</span>');
     if(rule.pass)
       chips.push('<span class="status-chip info">패스권 '+(passUsed[who]?"사용함":"남음")+'</span>');
-    if(itemBonus[who]>0)
-      chips.push('<span class="status-chip gold">황금 보너스 +'+itemBonus[who]+'점</span>');
     if(itemUsedThisTurn&&turn===who&&remaining>1)
       chips.push('<span class="status-chip info">이번 차례 아이템 사용함</span>');
     if(!chips.length&&who==="player")chips.push('<span class="status-chip none">상태 없음</span>');
@@ -3273,24 +3295,48 @@
     if(cand.length<2)return null;
     return {kind:"ban",num:Math.min.apply(null,cand)};
   }
+  function plusMinusTarget(who){
+    /* 플러스마이너스 마이너스 쪽: 상대 다음 차례 가장 작은 숫자 금지.
+       금지할 숫자가 하나뿐이면 상대가 고를 수 없게 되므로 대상이 없다. */
+    var opp=oppOf(who);
+    if(banNext[opp])return null;
+    var cand=rule.takes.filter(function(n){return !(rule.once&&usedBy[opp][n]);});
+    if(cand.length<2)return null;
+    return {kind:"ban",num:Math.min.apply(null,cand)};
+  }
+  function rewindAmount(){
+    /* 되감기: 상대가 방금 실제로 주운 개수만큼 판으로 되돌린다 */
+    return lastTakeActual||0;
+  }
   /* 아이템을 쓴 직후의 상태 (컴퓨터 계산과 사용 가능 판정에 같이 쓴다) */
   function itemAfterState(who,key,target){
     var opp=oppOf(who),st=currentState(who);
     var ns={r:st.r,prev:st.prev,cpuMask:st.cpuMask,playerMask:st.playerMask,
       cpuPass:st.cpuPass,playerPass:st.playerPass,
       banCpu:st.banCpu,banPlayer:st.banPlayer,
-      freezeCpu:st.freezeCpu,freezePlayer:st.freezePlayer,turn:who};
+      freezeCpu:st.freezeCpu,freezePlayer:st.freezePlayer,
+      bonusCpu:st.bonusCpu,bonusPlayer:st.bonusPlayer,turn:who};
     function clearMine(){
-      if(who==="cpu"){ns.banCpu=0;ns.freezeCpu=false;}
-      else{ns.banPlayer=0;ns.freezePlayer=false;}
+      if(who==="cpu"){ns.banCpu=0;ns.freezeCpu=false;ns.bonusCpu=0;}
+      else{ns.banPlayer=0;ns.freezePlayer=false;ns.bonusPlayer=0;}
     }
     if(ITEM_REMOVAL[key]){
-      ns.r=st.r-ITEM_REMOVAL[key];ns.prev=ITEM_REMOVAL[key];
-      clearMine();ns.turn=opp;
+      /* 던진 뒤에도 쓴 쪽 차례가 이어진다. 금지·얼음은 숫자를 고를 때
+         그대로 적용되고, 없앤 개수는 연속 금지 숫자로 세지 않는다. */
+      ns.r=st.r-ITEM_REMOVAL[key];ns.turn=who;
     }else if(key==="fan"){
       ns.prev=0;clearMine();ns.turn=opp;
     }else if(ITEM_ADD[key]){
       ns.r=st.r+ITEM_ADD[key];
+    }else if(key==="bowlback"){
+      /* 되감기: 상대 지난 수만큼 판 돌이 늘고 연속 금지 숫자는 풀린다 */
+      ns.r=st.r+rewindAmount();ns.prev=0;
+    }else if(key==="gold"){
+      /* 플러스마이너스: 나는 +1개 더, 상대는 가장 작은 숫자 금지 */
+      var pt=target||plusMinusTarget(who);
+      if(!pt)return null;
+      if(opp==="cpu")ns.banCpu=pt.num;else ns.banPlayer=pt.num;
+      if(who==="cpu")ns.bonusCpu=1;else ns.bonusPlayer=1;
     }else if(key==="steal"||key==="seal"){
       var t=target||(key==="steal"?stealTarget(who):sealTarget(who));
       if(!t)return null;
@@ -3304,7 +3350,7 @@
     }else if(key==="freeze"){
       if(opp==="cpu")ns.freezeCpu=true;else ns.freezePlayer=true;
     }
-    /* shield·gold는 판 상태가 그대로다 */
+    /* shield는 판 상태가 그대로다 */
     return ns;
   }
   function itemUsable(who,key){
@@ -3313,12 +3359,18 @@
     if(itemUsedThisTurn&&turn===who)return {ok:false,reason:"이번 차례 사용함"};
     var opp=oppOf(who);
     var shielded=!!shieldOn[opp]&&key!=="shield";
+    /* 쓴 뒤 내 차례가 이어지는 아이템은, 내가 고를 수가 하나라도 있고
+       어떤 숫자를 골라도 바로 이기거나 상대가 고를 수 없게 되지 않을
+       때만 쓸 수 있다. */
+    function keepTurnOk(after){
+      return !!after&&legalMovesState(rule,after).length>0&&
+        !itemWouldInstantWin(after,who);
+    }
     if(ITEM_REMOVAL[key]){
       var k=ITEM_REMOVAL[key];
       if(rule.misere?remaining-k<2:remaining-k<1)
         return {ok:false,reason:"돌이 적어요"};
-      var ns=itemAfterState(who,key);
-      if(legalMovesState(rule,ns).length===0)
+      if(!keepTurnOk(itemAfterState(who,key)))
         return {ok:false,reason:"지금은 못 써요"};
       return {ok:true,shielded:shielded};
     }
@@ -3331,23 +3383,29 @@
     if(key==="back"||key==="add2"){
       if(remaining+ITEM_ADD[key]>cfg.stones)
         return {ok:false,reason:"돌이 가득해요"};
-      if(itemWouldInstantWin(itemAfterState(who,key),who))
+      if(!keepTurnOk(itemAfterState(who,key)))
         return {ok:false,reason:"지금은 못 써요"};
       return {ok:true,shielded:shielded};
     }
     if(key==="bowlback"){
-      if(picked[opp]<2)return {ok:false,reason:"상대 통 돌 부족"};
-      if(remaining+2>cfg.stones+2)return {ok:false,reason:"돌이 가득해요"};
-      if(itemWouldInstantWin(itemAfterState(who,key),who))
+      if(rewindAmount()<1)return {ok:false,reason:"되돌릴 수 없음"};
+      if(remaining+rewindAmount()>cfg.stones+2)
+        return {ok:false,reason:"돌이 가득해요"};
+      if(!keepTurnOk(itemAfterState(who,key)))
         return {ok:false,reason:"지금은 못 써요"};
       return {ok:true,shielded:shielded};
     }
     if(key==="gold"){
-      if(picked[opp]<1)return {ok:false,reason:"상대 통 돌 부족"};
-      return {ok:true,shielded:shielded};
+      var pt=plusMinusTarget(who);
+      if(!pt)return {ok:false,reason:banNext[opp]?"이미 금지 중":"금지할 수 없음"};
+      if(!keepTurnOk(itemAfterState(who,key,pt)))
+        return {ok:false,reason:"지금은 못 써요"};
+      return {ok:true,target:pt,shielded:shielded};
     }
     if(key==="shield"){
       if(shieldOn[who])return {ok:false,reason:"방패 있음"};
+      if(!keepTurnOk(currentState(who)))
+        return {ok:false,reason:"지금은 못 써요"};
       var oppHasItem=(CHAR_ITEMS[opp==="cpu"?cpuKind():playerKind()]||[])
         .some(function(k2){return itemsLeft[opp][k2]>0;});
       if(!oppHasItem)return {ok:false,reason:"상대 아이템 없음"};
@@ -3355,14 +3413,14 @@
     }
     if(key==="freeze"){
       if(freezeNext[opp])return {ok:false,reason:"이미 얼음 중"};
-      if(itemWouldInstantWin(itemAfterState(who,key),who))
+      if(!keepTurnOk(itemAfterState(who,key)))
         return {ok:false,reason:"지금은 못 써요"};
       return {ok:true,shielded:shielded};
     }
     /* steal · seal */
     var t=key==="steal"?stealTarget(who):sealTarget(who);
     if(!t)return {ok:false,reason:rule.once||rule.pass?"뺏을 패가 없어요":"이미 금지 중"};
-    if(itemWouldInstantWin(itemAfterState(who,key,t),who))
+    if(!keepTurnOk(itemAfterState(who,key,t)))
       return {ok:false,reason:"지금은 못 써요"};
     return {ok:true,target:t,shielded:shielded};
   }
@@ -3445,7 +3503,8 @@
     return d;
   }
   /* 아이템 사용: 모션 중에는 타이머를 멈추고, 끝나면 남은 시간 그대로 이어간다.
-     돌 치우기·바람 부채만 차례가 넘어가고, 나머지는 같은 차례에서 계속 고른다. */
+     바람 부채만 차례가 넘어가고, 망치·폭탄·대형 폭탄을 비롯한 나머지는
+     쓴 쪽 차례가 이어져서 같은 차례에서 숫자를 골라 줍는다. */
   async function useItem(who,key,done){
     var usable=itemUsable(who,key);
     if(!usable.ok){if(done)done();return;}
@@ -3455,8 +3514,12 @@
     busy=true;pauseTimer();updateHud();
     var token=++moveToken;
     setCharAct(who,"act-think");
-    function keepTurn(){
-      busy=false;updateHud();resumeTimer();
+    function keepTurn(sub){
+      busy=false;updateHud();
+      setMessage(who==="player"
+        ?"내 차례가 이어져요! 몇 개 주울까요?<span class='sub'>"+sub+"</span>"
+        :"컴퓨터 차례가 이어져요…<span class='sub'>"+sub+"</span>");
+      resumeTimer();
       if(done)done();
     }
     function passTurn(sub){
@@ -3483,13 +3546,15 @@
       popSound(1);setCharAct(opp,"act-pick",450);
       await waitMs(300);
       if(token!==moveToken)return;
-      keepTurn();
+      keepTurn(d.name+" 효과가 방패에 막혔어요");
       return;
     }
     if(ITEM_REMOVAL[key]){
       var k=ITEM_REMOVAL[key],before=remaining;
-      showItemToast(whoName(who)+" "+d.name+"!","돌 "+k+"개가 사라져요 · "+before+"개 → "+(before-k)+"개");
-      setMessage(whoName(who)+" <b style='color:#ffc46a'>"+d.name+"</b>! 돌 "+k+"개를 없애요");
+      showItemToast(whoName(who)+" "+d.name+"!","돌 "+k+"개 사라짐 · "+before+"개 → "+(before-k)+"개 · "+
+        (who==="player"?"내 차례 이어짐":"컴퓨터 차례 이어짐"));
+      setMessage(whoName(who)+" <b style='color:#ffc46a'>"+d.name+"</b>! 돌 "+k+"개를 없애요"+
+        "<span class='sub'>차례는 넘어가지 않아요</span>");
       tone(392,0,.18,"triangle",.16);
       await flyItem(ITEM_ICON[key],charEl(who),boardCenter(),540,300);
       if(token!==moveToken)return;
@@ -3517,12 +3582,12 @@
       await waitMs(430);
       if(token!==moveToken)return;
       targets.forEach(function(stone){stone.remove();});
-      remaining-=k;prevTake=k;banNext[who]=0;freezeNext[who]=false;
+      remaining-=k;
       setCharAct(who,"act-pick",500);
       updateHud();
       await waitMs(260);
       if(token!==moveToken)return;
-      passTurn(d.name+"으로 돌 "+k+"개가 사라졌어요 ("+before+"개 → "+remaining+"개)");
+      keepTurn(d.name+"으로 돌 "+k+"개 사라짐 ("+before+"개 → "+remaining+"개)");
       return;
     }
     if(key==="fan"){
@@ -3532,7 +3597,8 @@
       await flyItem(ITEM_ICON.fan,charEl(who),elCenter(charEl(opp),-10),540,-200);
       if(token!==moveToken)return;
       floatNum("차례 넘김",elCenter(charEl(opp),-44),"");
-      prevTake=0;banNext[who]=0;freezeNext[who]=false;
+      prevTake=0;lastTakeActual=0;
+      banNext[who]=0;freezeNext[who]=false;bonusTake[who]=0;
       setCharAct(who,"act-pick",450);
       updateHud();
       await waitMs(280);
@@ -3541,36 +3607,44 @@
       return;
     }
     if(key==="back"||key==="add2"||key==="bowlback"){
-      var addK=ITEM_ADD[key],beforeAdd=remaining;
+      var addK=key==="bowlback"?rewindAmount():ITEM_ADD[key],beforeAdd=remaining;
       var fromEl=key==="bowlback"?bowlEl(opp):charEl(who);
       var toastSub=key==="bowlback"
-        ?"상대 통 -2개 · 판 +2개 ("+beforeAdd+"개 → "+(beforeAdd+2)+"개)"
+        ?"상대 지난 수 되돌리기 · 판 +"+addK+"개 ("+beforeAdd+"개 → "+(beforeAdd+addK)+"개)"
         :"판에 돌 +"+addK+"개 ("+beforeAdd+"개 → "+(beforeAdd+addK)+"개)";
       showItemToast(whoName(who)+" "+d.name+"!",toastSub);
       setMessage(whoName(who)+" <b style='color:#ffc46a'>"+d.name+"</b>!<span class='sub'>"+toastSub+"</span>");
       await flyItem(ITEM_ICON[key],fromEl,boardCenter(),520,-240);
       if(token!==moveToken)return;
-      if(key==="bowlback"){picked[opp]-=2;bowlPop(opp);}
+      if(key==="bowlback"){
+        picked[opp]=Math.max(0,picked[opp]-addK);bowlPop(opp);
+        prevTake=0;lastTakeActual=0;
+      }
       for(var ai=0;ai<addK;ai++){remaining++;addStoneToBoard();}
       floatNum("+"+addK+"개",{x:boardCenter().x,y:boardCenter().y-30},"");
       popSound(2);setCharAct(who,"act-pick",450);
       await waitMs(240);
       if(token!==moveToken)return;
-      keepTurn();
+      keepTurn(toastSub);
       return;
     }
     if(key==="gold"){
-      showItemToast(whoName(who)+" 황금 돌!","상대 통 -1개 · 내 통 +1개 · 승리 보너스 +30점");
-      setMessage(whoName(who)+" <b style='color:#ffc46a'>황금 돌</b>!<span class='sub'>상대 통에서 1개를 빼앗았어요 · 이기면 +30점</span>");
-      await flyItem(ITEM_ICON.gold,bowlEl(opp),elCenter(bowlEl(who),-6),560,360);
+      var pt=usable.target;
+      var pmDetail=who==="player"
+        ?"나 +1개 더 줍기 · 컴퓨터 다음 차례 "+pt.num+"개 금지"
+        :"컴퓨터 +1개 더 줍기 · 내 다음 차례 "+pt.num+"개 금지";
+      showItemToast(whoName(who)+" 플러스마이너스!",pmDetail);
+      setMessage(whoName(who)+" <b style='color:#ffc46a'>플러스마이너스</b>!<span class='sub'>"+pmDetail+"</span>");
+      sfxBendSafe(660,990);
+      await flyItem(ITEM_ICON.gold,charEl(who),elCenter(charEl(opp),-10),540,180);
       if(token!==moveToken)return;
-      picked[opp]--;picked[who]++;itemBonus[who]+=30;
-      bowlPop(opp);bowlPop(who);
-      floatNum("+30점",elCenter(bowlEl(who),-34),"");
+      banNext[opp]=pt.num;bonusTake[who]=1;
+      floatNum("+1개 더",elCenter(charEl(who),-46),"");
+      floatNum("금지 "+pt.num+"개",elCenter(charEl(opp),-44),"bad");
       popSound(3);setCharAct(who,"act-pick",450);
-      await waitMs(260);
+      await waitMs(280);
       if(token!==moveToken)return;
-      keepTurn();
+      keepTurn(pmDetail);
       return;
     }
     if(key==="shield"){
@@ -3583,7 +3657,7 @@
       popSound(2);setCharAct(who,"act-pick",450);
       await waitMs(260);
       if(token!==moveToken)return;
-      keepTurn();
+      keepTurn("방패를 세웠어요 · 상대 아이템 1개를 막아요");
       return;
     }
     if(key==="freeze"){
@@ -3597,7 +3671,7 @@
       popSound(1);setCharAct(who,"act-pick",450);
       await waitMs(280);
       if(token!==moveToken)return;
-      keepTurn();
+      keepTurn((who==="player"?"컴퓨터는":"나는")+" 다음 차례 가장 작은 수만 주울 수 있어요");
       return;
     }
     /* steal · seal */
@@ -3629,7 +3703,7 @@
     popSound(3);setCharAct(who,"act-pick",450);
     await waitMs(280);
     if(token!==moveToken)return;
-    keepTurn();
+    keepTurn(detail);
   }
   function sfxBendSafe(from,to){
     if(!save.sound||!ensureAudio())return;
@@ -3652,11 +3726,11 @@
     (CHAR_ITEMS[cpuKind()]||[]).forEach(function(key){
       var u=itemUsable("cpu",key);
       if(!u.ok||u.shielded)return;
-      if(key==="shield"||key==="gold"){improves.push(key);return;}
+      if(key==="shield"){improves.push(key);return;}
       var after=itemAfterState("cpu",key,u.target);
       if(!after)return;
       var flip;
-      if(ITEM_REMOVAL[key]||key==="fan")flip=!winForTurn(after,winCache);
+      if(key==="fan")flip=!winForTurn(after,winCache);
       else flip=legalMovesState(rule,after).some(function(m){
         return !winForTurn(nextState(rule,after,m),winCache);});
       if(flip)flips.push(key);
@@ -3720,7 +3794,7 @@
       "역전 규칙은 <b>마지막 돌을 직접 주우면 승리</b>예요. 고를 수 있는 수가 하나도 없는 차례도 패배예요.</p>"+
       "<ul><li>선택 시간은 <b>10초</b>예요. 시간 초과하면 가장 작은 수로 자동 줍기해요.</li>"+
       "<li>스테이지는 끝이 없고, 앞 스테이지를 깨야 다음이 열려요. 규칙 12종이 순환하고, 한 바퀴마다 돌이 2개씩 늘어요.</li>"+
-      "<li>아이템은 캐릭터마다 3개씩, 각 한 판에 1개씩, 한 차례에 1개만 쓸 수 있어요. 아이템으로 바로 이기는 수는 막혀서 '사용 못 함'으로 표시돼요.</li>"+
+      "<li>아이템은 캐릭터마다 3개씩, 각 한 판에 1개씩, 한 차례에 1개만 쓸 수 있어요. 망치·폭탄·대형 폭탄은 던진 뒤에도 쓴 쪽 차례가 이어져 바로 숫자를 골라 주워요. 아이템으로 바로 이기거나 상대가 고를 수 없게 되는 수는 막혀서 '사용 못 함'으로 표시돼요.</li>"+
       "<li>위쪽 컴퓨터 줄에는 컴퓨터 아이템 보유(×1)/사용함과 금지 숫자·얼음·방패 상태가, 아래쪽 내 줄에는 내 상태가 같은 모양으로 표시돼요.</li></ul>"+
       "<h3>규칙 12종 (스테이지 순서대로 순환)</h3>"+
       RULES.map(function(r,i){
@@ -3732,7 +3806,8 @@
     $("infoPanelRules").innerHTML=rulesHtml;
     $("infoPanelItems").innerHTML="<h3>아이템 12종</h3>"+
       "<p>캐릭터마다 아래 12종 중 <b>3개</b>를 쓸 수 있어요. 각 아이템은 한 판에 1개씩이고, 한 차례에는 아이템을 1개만 쓸 수 있어요. "+
-      "돌 치우기(망치·폭탄·대형 폭탄)와 바람 부채는 차례가 넘어가고, 나머지는 쓰고 나서 같은 차례에 숫자를 골라 주워요. "+
+      "망치·폭탄·대형 폭탄은 던진 뒤에도 쓴 쪽 차례가 이어져서 바로 숫자를 골라 주워요. 바람 부채만 차례를 넘기고, 나머지 아이템도 쓰고 나서 같은 차례에 숫자를 골라 주워요. "+
+      "아이템을 쓴 뒤 누구 차례인지는 양쪽 상태 줄의 '지금 차례' 표시와 아래 안내 문구로 보여줘요. "+
       "상대 방패가 있으면 아이템 효과가 막히고 아이템만 소모돼요.</p>"+
       ITEM_DEFS.map(function(d){
         var owners=ALL_CHARS.filter(function(kind){
@@ -3853,8 +3928,8 @@
       var takes=legalTakes("player");
       if(takes.length){
         var n=Math.min.apply(null,takes);
-        setMessage("<b style='color:#ffb0a0'>시간 초과!</b> "+n+"개를 자동으로 주워요");
-        doTake("player",n);
+        setMessage("<b style='color:#ffb0a0'>시간 초과!</b> "+(n+bonusTake.player)+"개를 자동으로 주워요");
+        doTake("player",n+bonusTake.player,null,n);
       }else if(rule.pass&&!passUsed.player){
         setMessage("<b style='color:#ffb0a0'>시간 초과!</b> 패스권을 자동으로 써요");
         doPass("player");
@@ -3864,7 +3939,7 @@
       clearTimeout(cpuTimer);clearTimeout(cpuPickTimer);
       var move=cpuChooseMove();
       if(!move){finish("cpu","noMoves");return;}
-      if(move.pass)doPass("cpu");else doTake("cpu",move.take);
+      if(move.pass)doPass("cpu");else doTake("cpu",move.take,null,move.base);
     }
   }
   function startGame(stage,first){
@@ -3875,7 +3950,7 @@
     usedBy={player:{},cpu:{}};passUsed={player:false,cpu:false};
     itemsLeft={player:freshItems(playerKind()),cpu:freshItems(cpuKind())};
     banNext={player:0,cpu:0};freezeNext={player:false,cpu:false};
-    shieldOn={player:false,cpu:false};itemBonus={player:0,cpu:0};
+    shieldOn={player:false,cpu:false};bonusTake={player:0,cpu:0};lastTakeActual=0;
     itemUsedThisTurn=false;stolenCard={player:0,cpu:0};
     passStolen={player:false,cpu:false};
     playerThinkMs=0;playerMoves=0;
@@ -3948,7 +4023,10 @@
       var frozenOut=!!freezeNext.player&&legalTakes("player").indexOf(n)<0&&
         rule.takes.indexOf(n)>=0;
       var repeatBlocked=!!rule.noRepeat&&turn==="player"&&prevTake===n;
-      var tooMany=rule.misere?n>=buttonRemaining:n>buttonRemaining;
+      var actualTake=n+(bonusTake.player||0);
+      var tooMany=rule.misere?actualTake>=buttonRemaining:actualTake>buttonRemaining;
+      var lbl=b.querySelector(".lbl");
+      if(lbl)lbl.textContent=bonusTake.player?n+"+1개 줍기":n+"개 줍기";
       var cant=!used&&(notAllowed||banned||frozenOut||repeatBlocked||tooMany);
       b.classList.toggle("used",used);
       b.classList.toggle("cant",cant);
@@ -3967,6 +4045,7 @@
         :banned?n+"개 줍기, 이번 차례 금지된 숫자예요"
         :repeatBlocked?n+"개 줍기, 상대가 방금 주운 개수와 같아 못 주워요"
         :tooMany?n+"개 줍기, 남은 돌보다 크거나 같아 사용 못 해요"
+        :bonusTake.player?n+"개 버튼, 플러스마이너스로 실제로 "+actualTake+"개를 주워요"
         :n+"개 줍기");
     });
     /* 캐릭터가 판 위를 움직이는 동안에는 나가기를 잠근다 */
@@ -3976,7 +4055,10 @@
     updateItemButtons();
     var warn="";
     if(!busy&&turn==="player"&&remaining>1){
-      if(freezeNext.player)
+      if(bonusTake.player)
+        warn="플러스마이너스! 버튼 숫자보다 1개 더 주워요 (예: 2개 버튼 = 3개)."+
+          (banNext.cpu?" 컴퓨터는 다음 차례 "+banNext.cpu+"개 금지예요.":"");
+      else if(freezeNext.player)
         warn="얼음 족쇄! 이번 차례는 가장 작은 수만 주울 수 있어요.";
       else if(banNext.player)
         warn="이번 차례 "+banNext.player+"개는 금지예요. 고를 수 있는 수: "+
@@ -3988,7 +4070,7 @@
       else if(rule.pass)
         warn="패스권 — 나: "+(passUsed.player?"사용함":"남음")+" · 컴퓨터: "+(passUsed.cpu?"사용함":"남음");
       else if(rule.noRepeat&&prevTake>0)
-        warn="컴퓨터가 방금 "+prevTake+"개를 주웠어요. 같은 수는 못 주워요.";
+        warn="컴퓨터가 방금 "+prevTake+"개 버튼을 골랐어요. 같은 숫자는 못 골라요.";
       else if(!rule.misere&&remaining<=rule.range)
         warn="남은 돌을 한 번에 다 주우면 이겨요!";
     }
@@ -4162,17 +4244,19 @@
     el.style.transform="";
     return true;
   }
-  function doTake(who,n,presetTargets){
+  function doTake(who,n,presetTargets,base){
+    var baseN=base||n; /* 고른 숫자 버튼. n은 보너스까지 실제 줍는 개수다 */
     /* 쓴 사람의 기록에만 남긴다. 상대는 같은 숫자를 그대로 쓸 수 있다. */
-    if(rule.once)usedBy[who][n]=true;
+    if(rule.once)usedBy[who][baseN]=true;
     if(who==="player")playerMoves++;
     busy=true;pauseTimer();updateHud();
     var targets=(presetTargets&&presetTargets.length)?presetTargets:pickRandomStones(n);
     var token=++moveToken;
     animateTake(who,targets,n,token).then(function(ok){
       if(!ok||token!==moveToken)return;
-      prevTake=n;
-      banNext[who]=0;freezeNext[who]=false; /* 금지·얼음은 이번 차례만 적용된다 */
+      prevTake=baseN;lastTakeActual=n;
+      banNext[who]=0;freezeNext[who]=false;bonusTake[who]=0;
+      /* 금지·얼음·보너스는 이번 차례만 적용된다 */
       itemUsedThisTurn=false;
       var next=who==="player"?"cpu":"player";
       if(remaining<=0){
@@ -4214,14 +4298,15 @@
         scheduleCpu();
       }else{
         setMessage("내 차례예요! 10초 안에 몇 개 주울까요?<span class='sub'>컴퓨터가 "+n+"개를 주웠어요"+
-          (rule.once?" · 컴퓨터만 "+n+"을 다시 못 써요":
-           rule.noRepeat?" · 같은 "+n+"개는 못 주워요":"")+"</span>");
+          (rule.once?" · 컴퓨터만 "+baseN+"을 다시 못 써요":
+           rule.noRepeat?" · 같은 "+baseN+"개 버튼은 못 골라요":"")+"</span>");
       }
     });
   }
   /* 패스권: 돌을 줍지 않고 차례를 넘긴다. 각자 한 판에 한 번만. */
   function doPass(who){
-    passUsed[who]=true;prevTake=0;banNext[who]=0;freezeNext[who]=false;
+    passUsed[who]=true;prevTake=0;lastTakeActual=0;
+    banNext[who]=0;freezeNext[who]=false;bonusTake[who]=0;
     itemUsedThisTurn=false;
     if(who==="player")playerMoves++;
     busy=true;pauseTimer();updateHud();
@@ -4274,7 +4359,8 @@
   function winForTurn(st,cache){
     var key=st.r+"|"+st.prev+"|"+st.cpuMask+"|"+st.playerMask+"|"+
       (st.cpuPass?1:0)+(st.playerPass?1:0)+"|"+(st.banCpu||0)+","+(st.banPlayer||0)+
-      "|"+(st.freezeCpu?1:0)+(st.freezePlayer?1:0)+"|"+st.turn;
+      "|"+(st.freezeCpu?1:0)+(st.freezePlayer?1:0)+
+      "|"+(st.bonusCpu||0)+","+(st.bonusPlayer||0)+"|"+st.turn;
     if(key in cache)return cache[key];
     var result;
     if(st.r===1)result=!rule.misere;
@@ -4294,7 +4380,8 @@
   function scoreCpu(st,cache){
     var key=st.r+"|"+st.prev+"|"+st.cpuMask+"|"+st.playerMask+"|"+
       (st.cpuPass?1:0)+(st.playerPass?1:0)+"|"+(st.banCpu||0)+","+(st.banPlayer||0)+
-      "|"+(st.freezeCpu?1:0)+(st.freezePlayer?1:0)+"|"+st.turn;
+      "|"+(st.freezeCpu?1:0)+(st.freezePlayer?1:0)+
+      "|"+(st.bonusCpu||0)+","+(st.bonusPlayer||0)+"|"+st.turn;
     if(key in cache)return cache[key];
     var result;
     if(st.r===1)result=(st.turn==="cpu")===(!rule.misere)?1:0;
@@ -4360,8 +4447,9 @@
         }
         var targets=pickRandomStones(move.take);
         targets.forEach(function(el){el.classList.add("highlight");});
-        setMessage("컴퓨터가 <b style='color:#ffc46a'>"+move.take+"개</b>를 주워요!");
-        cpuPickTimer=setTimeout(function(){doTake("cpu",move.take,targets);},480);
+        setMessage("컴퓨터가 <b style='color:#ffc46a'>"+move.take+"개</b>를 주워요!"+
+          (bonusTake.cpu?"<span class='sub'>플러스마이너스 +1개 · "+move.base+"개 버튼을 골랐어요</span>":""));
+        cpuPickTimer=setTimeout(function(){doTake("cpu",move.take,targets,move.base);},480);
       });
     },700);
   }
@@ -4375,21 +4463,22 @@
     }
     var n=parseInt(b.getAttribute("data-take"),10);
     if(legalTakes("player").indexOf(n)<0)return; /* 규칙에 맞는 수만 */
-    setMessage("내가 <b style='color:#ffc46a'>"+n+"개</b>를 주웠어요!"+
-      (rule.once?"<span class='sub'>나는 "+n+"을 다시 못 써요</span>":
-       rule.noRepeat?"<span class='sub'>컴퓨터는 같은 "+n+"개를 못 주워요</span>":""));
-    doTake("player",n);
+    var actual=n+bonusTake.player;
+    setMessage("내가 <b style='color:#ffc46a'>"+actual+"개</b>를 주웠어요!"+
+      (bonusTake.player?"<span class='sub'>플러스마이너스 +1개 · "+n+"개 버튼을 골랐어요</span>":
+       rule.once?"<span class='sub'>나는 "+n+"을 다시 못 써요</span>":
+       rule.noRepeat?"<span class='sub'>컴퓨터는 같은 "+n+"개 버튼을 못 골라요</span>":""));
+    doTake("player",actual,null,n);
   });
 
   /* 한 판 깨면 결과 창에서 점수가 크게 튀어 오르며 카운트업되고,
      반짝이와 폭죽·색종이가 한 번 더 터진다 */
   var scoreCountRaf=null;
-  function showScoreGain(gain,speedBonus,goldBonus){
+  function showScoreGain(gain,speedBonus){
     var box=$("scoreGain"),num=$("scoreGainNum"),sub=$("scoreGainSub");
     box.classList.remove("show");void box.offsetWidth;box.classList.add("show");
     var bonusParts=[];
     if(speedBonus)bonusParts.push("속도 보너스 "+speedBonus+"점");
-    if(goldBonus)bonusParts.push("황금 돌 보너스 "+goldBonus+"점");
     sub.textContent=gain>0?(bonusParts.length?bonusParts.join(" · ")+" 포함":"")
       :"이미 최고 점수예요";
     if(scoreCountRaf)cancelAnimationFrame(scoreCountRaf);
@@ -4432,7 +4521,7 @@
       if(save.cleared.indexOf(stageNum)<0)save.cleared.push(stageNum);
       /* 빨리 고를수록 속도 보너스 (최대 50점) */
       speedBonus=playerMoves>0?Math.max(0,50-Math.floor(playerThinkMs/1000)):0;
-      var points=100+(stageNum-1)*15+(firstPlayer==="cpu"?30:0)+speedBonus+itemBonus.player;
+      var points=100+(stageNum-1)*15+(firstPlayer==="cpu"?30:0)+speedBonus;
       var prev=save.stageScore[stageNum]||0;
       if(points>prev){gain=points-prev;save.stageScore[stageNum]=points;}
     }else save.losses++;
@@ -4506,7 +4595,7 @@
     setTimeout(function(){
       $("resultOverlay").classList.add("open");
       /* 강한 승패 효과음은 결과 팝업창이 뜨는 이 순간에 재생한다 */
-      if(playerWon){winSound();showScoreGain(gain,speedBonus,itemBonus.player);}else loseSound();
+      if(playerWon){winSound();showScoreGain(gain,speedBonus);}else loseSound();
       /* 큰 승리/패배 글자는 위로 올라가 결과 창과 함께 계속 보인다 */
       $("resultBanner").classList.add("settled");
     },playerWon?1900:1600);

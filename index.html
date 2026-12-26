@@ -97,10 +97,14 @@
     text-shadow:0 1px 2px rgba(60,30,5,.55)}
   .pill-btn.nav-main:active{transform:translateY(3px);box-shadow:0 1px 0 #8a3f08}
   .pill-btn.nav-main:disabled{opacity:.45;cursor:not-allowed;transform:none}
-  .game-top .pill-btn.nav-main,.game-top .pill-btn.nav-back{padding:0 9px;font-size:13px}
-  /* 선공·결과 창 안에서도 왼쪽 위 같은 자리에 같은 모양으로 */
-  .modal-nav{position:absolute;top:14px;left:14px;z-index:5;display:flex;gap:5px;align-items:center}
+  /* 게임 화면·스테이지 팝업 상단: 글자 버튼 대신 집 모양 메인 아이콘과
+     지도 모양 아이콘을 따로 두고, 누르면 바로 메인/지도로 이동한다 */
+  /* 스테이지 팝업도 왼쪽 위에 두 아이콘을 두고, 제목은 그 아래
+     중앙에 온전히 보이게 한다 */
+  .modal-nav{position:absolute;top:14px;left:14px;z-index:8;display:flex;gap:5px;align-items:center}
+  .icon-btn.nav-map-icon{color:#5a3c14}
   .modal.with-nav{padding-top:66px}
+  #firstTitle{text-align:center}
   .home-title-block{margin-top:9px}
   .icon-btn:disabled{opacity:.45;cursor:not-allowed}
   /* 점수만 크게: 금테 두른 밤빛 명패에 별 동전과 숫자만 */
@@ -218,14 +222,22 @@
   .reset-btn.armed{color:#ffc46a;font-weight:900}
 
   /* ===== 게임 ===== */
-  .game-top{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+  /* 상단 한 줄: 왼쪽 메인·지도 아이콘, 스테이지 표시는 가로줄 정중앙,
+     오른쪽 i·소리 버튼은 그대로. 왼쪽·오른쪽 묶음 너비가 같아 중앙 표시가
+     정확히 가운데에 오고, 너비를 묶음만큼 양쪽에서 비워 겹치지 않게 한다 */
+  .game-top{position:relative;z-index:30;display:flex;align-items:center;
+    justify-content:space-between;gap:5px;flex:0 0 auto;min-height:48px}
+  .game-top-left,.game-top-right{display:flex;gap:5px;flex:0 0 auto}
+  .game-top-right{margin-left:auto}
   .pill-btn{min-height:44px;padding:7px 13px;border-radius:999px;font-size:13.5px;font-weight:900;color:#5a3c14;
     background:linear-gradient(180deg,#fdf3da,#eed9a8);
     border:2px solid #a87f3e;box-shadow:0 4px 0 #7d5a24,0 8px 12px rgba(10,8,20,.45)}
   .pill-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7d5a24}
   .pill-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
   /* 스테이지·규칙 표시: 크게 잘 보이도록 둥근 라운드 박스에 담는다 */
-  .stage-label{flex:1;min-width:0;text-align:center;font-family:"Jua",sans-serif;
+  .stage-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:max-content;max-width:calc(100% - 198px);overflow:hidden;
+    text-align:center;font-family:"Jua",sans-serif;
     font-size:clamp(19px,5.6vw,23px);line-height:1.12;color:#5a3c14;white-space:nowrap;
     padding:6px 10px 5px;border-radius:999px;
     background:linear-gradient(180deg,#fff8e2,#f7e3b2);
@@ -233,6 +245,12 @@
     box-shadow:0 4px 0 #a87f3e,0 8px 16px rgba(10,8,20,.45),inset 0 1px 0 #fff}
   .stage-label small{display:block;font-family:"Noto Sans KR",sans-serif;font-size:9.5px;letter-spacing:-.6px;color:#8a5a20;font-weight:700;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stageTitle{display:block;overflow:hidden;text-overflow:ellipsis}
+  /* 아주 좁은 화면에서도 중앙 표시가 양쪽 버튼과 겹치지 않게 줄인다 */
+  @media (max-width:340px){
+    .game-top .stage-label{font-size:16px;padding:5px 7px 4px}
+    .game-top .stage-label small{font-size:8.5px;letter-spacing:-.8px}
+  }
   /* 캐릭터 (한복 3D 이미지, 포즈 교체 + 모션) */
   .char-wrap{position:relative;flex:0 0 auto;width:56px;height:84px;display:grid;place-items:end center}
   .char-wrap img{height:100%;width:auto;max-width:100%;object-fit:contain;pointer-events:none;
@@ -1438,11 +1456,16 @@
   <!-- ===== 게임 ===== -->
   <section class="screen" id="screen-game">
     <div class="game-top">
-      <button class="pill-btn nav-main" id="mainBtnGame" aria-label="메인 화면으로 나가기"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3l9 8.2V21h-6.2v-5.6H9.2V21H3z" fill="currentColor"/></svg>메인</button>
-      <button class="pill-btn nav-back" id="backBtn" aria-label="스테이지 지도로 돌아가기">← 지도</button>
+      <!-- 글자 버튼 대신 집 모양 메인 아이콘과 지도 모양 아이콘을 따로 둔다 -->
+      <div class="game-top-left">
+        <button class="icon-btn main-icon" id="mainBtnGame" title="메인" aria-label="메인 화면으로 나가기"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3l9 8.2V21h-6.2v-5.6H9.2V21H3z" fill="currentColor"/></svg></button>
+        <button class="icon-btn nav-map-icon" id="backBtn" title="지도" aria-label="스테이지 지도로 돌아가기"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
+      </div>
       <div class="stage-label"><span id="stageTitle">스테이지 1</span><small id="stageSub">돌 4개로 시작</small></div>
-      <button class="icon-btn info-i" id="infoBtnGame" title="규칙·아이템 설명" aria-label="게임 규칙과 아이템 설명 보기" aria-haspopup="dialog" aria-controls="infoOverlay">i</button>
-      <button class="icon-btn" id="soundBtnGame" aria-label="소리 켜기/끄기"></button>
+      <div class="game-top-right">
+        <button class="icon-btn info-i" id="infoBtnGame" title="규칙·아이템 설명" aria-label="게임 규칙과 아이템 설명 보기" aria-haspopup="dialog" aria-controls="infoOverlay">i</button>
+        <button class="icon-btn" id="soundBtnGame" aria-label="소리 켜기/끄기"></button>
+      </div>
     </div>
 
     <!-- 컴퓨터 상태: 내 아이템 줄과 같은 모양으로 위쪽에 단순하게 표시한다.
@@ -1743,9 +1766,10 @@
 <!-- ===== 누가 먼저 ===== -->
 <div class="overlay" id="firstOverlay" role="dialog" aria-modal="true" aria-labelledby="firstTitle">
   <div class="modal with-nav">
+    <!-- 글자 버튼 대신 집 모양 메인 아이콘과 지도 모양 아이콘을 따로 둔다 -->
     <div class="modal-nav">
-      <button class="pill-btn nav-main" id="firstMain" aria-label="메인 화면으로 나가기"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3l9 8.2V21h-6.2v-5.6H9.2V21H3z" fill="currentColor"/></svg>메인</button>
-      <button class="pill-btn nav-back" id="firstCancel" aria-label="스테이지 지도로 돌아가기">← 지도</button>
+      <button class="icon-btn main-icon" id="firstMain" title="메인" aria-label="메인 화면으로 나가기"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3l9 8.2V21h-6.2v-5.6H9.2V21H3z" fill="currentColor"/></svg></button>
+      <button class="icon-btn nav-map-icon" id="firstCancel" title="지도" aria-label="스테이지 지도로 돌아가기"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
     </div>
     <h2 id="firstTitle">스테이지 1 · 기본 줍기</h2>
     <div class="stage-rule" id="firstDesc"></div>

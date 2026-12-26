@@ -290,12 +290,11 @@
 
   /* ===== 대결 장면: 컴퓨터는 판 위쪽, 나는 판 아래쪽에 마주 앉는다 ===== */
   .arena{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;
-    justify-content:center;align-items:center}
-  /* 남는 세로 여백은 위쪽 빈 칸과 내 자리가 반반 나눠 갖는다.
-     위쪽 절반이 그대로 남아 컴퓨터·바둑판 위치는 변하지 않고,
-     아래쪽 절반만큼 내 자리가 늘어나 내 캐릭터가 커지며 타이머 바
-     바로 위까지 내려와 아래 여백이 남지 않는다. */
-  .arena::before{content:"";flex:1 1 0;min-height:0}
+    justify-content:flex-start;align-items:center}
+  /* 기준 사진 비율: 컴퓨터 아이템 줄과 위 캐릭터 사이 여백은 좁게만 둔다.
+     남는 세로 공간은 이 빈 칸이 최대 34px까지만 받고, 나머지는 바둑판이
+     커지는 데 쓰여 캐릭터가 커지거나 위쪽에 큰 빈 여백이 생기지 않는다. */
+  .arena::before{content:"";flex:1 1 0;min-height:0;max-height:34px}
   /* 양옆 칸 너비를 똑같이(1fr) 잡아 가운데 캐릭터가 자리 정중앙에 서게 한다.
      정보 칸과 바둑통 너비가 달라도 캐릭터 중심이 원판 중심(left:50%)과
      어긋나지 않아, 양쪽 캐릭터 모두 원판 중앙 위에 올라선다. */
@@ -312,7 +311,7 @@
      '주운 돌' 글씨를 빼면 칸이 짧아져 그릇이 저절로 내려오고,
      여기에 이동값을 줄여 조금 더 내린다. '남은 돌' 표시와는 겹치지 않는다 */
   .seat-cpu .bowl-wrap{align-self:center;transform:translateY(-6px);z-index:6}
-  .seat-player{margin-top:-10px;flex:1 1 84px;min-height:72px;max-height:172px;
+  .seat-player{margin-top:-10px;flex:1 1 96px;min-height:84px;max-height:104px;
     grid-template-rows:1fr}
   /* 발밑 원판(방석): 바둑판 뒤에 있어 윗줄·아랫줄 돌을 가리지 않는다. */
   .seat::before{content:"";position:absolute;left:50%;bottom:2px;z-index:1;transform:translateX(-50%);
@@ -326,15 +325,15 @@
   /* 캐릭터는 바둑판보다 앞(z 7 > 5)이라 돌을 주우러 판 위로 가도 숨지 않는다.
      top으로 살짝 올려 발이 원판 가운데 위에 서 있게 한다(transform이 아니라
      top이라 줍기 이동 애니메이션과 겹치지 않고, 제자리로 돌아오면 그대로 선다). */
-  .seat .char-wrap{width:56px;height:80px;z-index:7;top:-15px}
-  /* 내 캐릭터는 늘어난 자리 높이를 꽉 채워 커진다. 발은 top:-15px이라
-     자리 맨 아래 원판 가운데 위에 그대로 서고, 바둑판보다 앞(z 7)이라
-     판 뒤로 숨지 않는다 */
+  .seat .char-wrap{width:50px;height:72px;z-index:7;top:-13px}
+  /* 내 캐릭터는 기준 사진 크기(자리 높이 104~112px) 그대로 둔다. 발은
+     top:-15px이라 자리 맨 아래 원판 가운데 위에 그대로 서고, 바둑판보다
+     앞(z 7)이라 판 뒤로 숨지 않는다 */
   .seat-player .char-wrap{width:auto;height:100%;min-width:58px;min-height:84px;
-    max-width:min(119px,36vw);aspect-ratio:58/84;justify-self:center}
-  /* 바둑통·정보 칸은 캐릭터가 커져도 바둑판 쪽 원래 높이에 머문다 */
-  .seat-player .bowl-wrap{align-self:start;margin-top:38px}
-  .seat-player .seat-info{align-self:start;margin-top:44px;min-width:0}
+    max-width:min(72px,22vw);aspect-ratio:58/84;justify-self:center;top:-4px}
+  /* 바둑통·정보 칸은 기준 사진처럼 내 캐릭터 발쪽 높이에 맞춘다 */
+  .seat-player .bowl-wrap{align-self:start;margin-top:36px}
+  .seat-player .seat-info{align-self:start;margin-top:42px;min-width:0}
   .seat.turn .char-wrap img{animation:char-bob .65s ease-in-out infinite alternate}
   .seat-info{position:relative;z-index:6;min-width:96px;text-align:center;padding:7px 10px 6px;border-radius:16px;
     background:var(--hanji);border:2.5px solid var(--hanji-line);
@@ -425,7 +424,7 @@
      너비는 화면 너비와 남은 높이 중 작은 쪽에 맞춰 한 화면에 잘리지 않게 한다.
      차례 안내는 바둑판과 캐릭터 사이 중간에, 금지 같은 제약은 그 멘트 안 짧은 한 줄로 낸다. */
   .ground{position:relative;z-index:2;margin:4px auto 6px;aspect-ratio:1/1;
-    width:min(92%,max(160px,calc(100dvh - 556px)));border-radius:20px;
+    width:min(92%,max(160px,calc(100dvh - 500px)));border-radius:20px;
     container-type:size;
     background:
       radial-gradient(120% 90% at 50% 0%,rgba(255,246,214,.5),transparent 55%),
@@ -469,14 +468,14 @@
   .spark{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:7;
     animation:spark-fly .6s ease-out forwards}
   @keyframes spark-fly{to{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}}
-  /* 차례·이벤트 멘트는 바둑판과 내 캐릭터 사이 중간 원상태 위치에
-     원래 모양 그대로 둔다. 바둑판 아래쪽 가장자리에 걸쳐 가운데에
-     뜨는 어두운 알약 표시이며, 밑으로 내리거나 위로 올리지 않는다 */
-  .message{position:absolute;left:50%;bottom:-14px;z-index:9;pointer-events:none;
+  /* 차례·이벤트 멘트는 기준 사진처럼 바둑판 아래쪽에 겹쳐 놓인 어두운
+     알약 박스 하나로만 낸다. 바둑판 위 설명 멘트 박스는 없고, 아래
+     캐릭터 머리가 글자를 가리지 않게 판 아래 가장자리 안쪽에 둔다 */
+  .message{position:absolute;left:50%;bottom:20px;z-index:12;pointer-events:none;
     transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);
-    box-sizing:border-box;text-align:center;white-space:nowrap;overflow:hidden;
-    font-size:clamp(14px,4.4vw,16.5px);font-weight:900;line-height:1.3;letter-spacing:-.5px;
-    padding:8px 22px;border-radius:22px;color:#fff8e8;
+    box-sizing:border-box;text-align:center;white-space:normal;overflow:hidden;
+    font-size:clamp(13px,4vw,15px);font-weight:900;line-height:1.3;letter-spacing:-.5px;
+    padding:7px 18px;border-radius:20px;color:#fff8e8;
     background:linear-gradient(180deg,rgba(58,38,16,.94),rgba(40,26,10,.94));
     border:2px solid rgba(242,176,74,.85);
     box-shadow:0 10px 22px rgba(8,6,18,.5),0 0 18px rgba(242,176,74,.3);
@@ -1129,7 +1128,7 @@
     .intro-how{margin-top:8px}
   }
   @media (max-height:680px){
-    .ground{width:min(92%,max(140px,calc(100dvh - 516px)))}.take-btn{min-height:52px}.char-wrap{width:48px;height:72px}
+    .ground{width:min(92%,max(140px,calc(100dvh - 500px)))}.take-btn{min-height:52px}.char-wrap{width:48px;height:72px}
     .timer-num{min-width:56px;font-size:13.5px}
     /* 짧은 화면에서도 가운데 위 표시와 돌·글자가 겹치지 않게 줄인다 */
     .take-row.many .take-btn{padding-bottom:7px}
@@ -1137,10 +1136,10 @@
     .take-row.many .lbl{font-size:12.5px}
     .stage-label{font-size:19px;padding:5px 8px 4px}.stage-label small{font-size:9.5px}
     .seat .char-wrap{width:48px;height:70px;top:-13px}
-    .seat-player{flex-basis:72px;min-height:62px;max-height:150px}
+    .seat-player{flex-basis:80px;min-height:72px;max-height:92px}
     .seat-player .char-wrap{width:auto;height:100%;min-width:50px;min-height:72px;aspect-ratio:50/72}
-    .seat-player .bowl-wrap{margin-top:32px}
-    .seat-player .seat-info{margin-top:38px}
+    .seat-player .bowl-wrap{margin-top:34px}
+    .seat-player .seat-info{margin-top:40px}
     .seat-player::before{width:164px;height:30px}
     .seat{column-gap:8px}.seat-info{min-width:92px;padding:5px 8px}.seat-info .who{font-size:15px}
     .bowl{width:50px;height:40px}.seat::before{width:132px;height:24px}
@@ -1243,7 +1242,7 @@
   .side-item-chip,.status-chip{font-size:10px;letter-spacing:-.6px;padding:2px 5px 2px 3px}
   .status-chip{padding:2px 6px}
   .seat-info .who{letter-spacing:-.5px}
-  .message{letter-spacing:-.5px;white-space:nowrap}
+  .message{letter-spacing:-.5px;white-space:normal}
   .remaining-pill{animation:pill-bob 2.4s ease-in-out infinite alternate}
   @keyframes pill-bob{from{transform:translateY(0)}to{transform:translateY(-2.5px)}}
   .remaining-pill .k{letter-spacing:0}

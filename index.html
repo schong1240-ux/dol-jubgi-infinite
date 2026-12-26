@@ -2386,11 +2386,12 @@
      스테이지 1이 맨 아래, 숫자가 커질수록 위로 올라간다. 길은 좌우로
      하나씩 번갈아 꺾이지 않고, 오른쪽으로 2~4개 이어지다 왼쪽으로 2~4개,
      때로는 2개만 가다 되꺾이는 식으로 불규칙하게 굽이친다(캔디크러시식).
-     핵심은 구간 각도다: 스테이지 n에서 n+1로 넘어가는 구간마다 수직에서
-     꺾이는 각도를 25~60도 사이에서 랜덤으로 뽑는다(예: 1→2는 약 28도,
-     2→3은 약 59도). 바로 앞 구간과는 최소 9도, 그 앞 구간과는 최소 6도
-     차이 나게 뽑아 같은 각도가 반복되지 않고, 구간마다 가파름이 눈에
-     띄게 달라진다. 위로 스크롤하면 끝없이 더 생성된다(상한 없음).
+     핵심은 구간 각도다: 스테이지 n에서 n+1로 넘어가는 구간마다 수평선과
+     이루는 각도를 10~40도 사이에서 랜덤으로 뽑는다(예: 1→2는 약 13도,
+     2→3은 약 39도). 각도가 작을수록 옆으로 길게 벌어지며 완만하게 오르고,
+     클수록 짧게 꺾이며 가파르게 오른다. 바로 앞 구간과는 최소 9도, 그 앞
+     구간과는 최소 6도 차이 나게 뽑아 같은 각도가 반복되지 않고, 구간마다
+     가파름이 눈에 띄게 달라진다. 위로 스크롤하면 끝없이 더 생성된다(상한 없음).
      처음부터 90개 이상 표시. 내 캐릭터는 다음에 깰 스테이지 돌 위에 서
      있고, 깨고 돌아오면 위쪽 다음 돌로 폴짝 뛰어 이동한다. ===== */
   var MAP_TOP_PAD=92;      /* 맨 위 돌 위 여백(캐릭터·보름달 자리) */
@@ -2432,30 +2433,44 @@
     while(mapPosCache.length<=stage){
       var s=mapPosCache.length;
       if(s===1){mapPosCache.push({off:-64,up:0});continue;}
-      /* 이 구간의 각도: 25~60도 랜덤. 앞 구간과 9도, 그 앞과 6도 이상
-         차이 나게 다시 뽑아 같은 각도가 이어지거나 번갈아 반복되지 않는다 */
+      /* 이 구간의 각도: 수평 기준 10~40도 랜덤. 앞 구간과 9도, 그 앞과
+         6도 이상 차이 나게 다시 뽑아 같은 각도가 이어지거나 번갈아
+         반복되지 않는다. 고정 시드라 같은 스테이지는 늘 같은 자리다 */
       var angle,tries=0;
-      do{angle=25+mapRand()*35;tries++;}
+      do{angle=10+mapRand()*30;tries++;}
       while(tries<40&&((mapGenPrevAngle!==null&&Math.abs(angle-mapGenPrevAngle)<9)||
         (mapGenPrev2Angle!==null&&Math.abs(angle-mapGenPrev2Angle)<6)));
-      /* 구간 길이는 98~114px로 비슷하게 두고 각도만 바꾸므로, 각도가 작으면
-         가파르게 높이 오르고(세로 최대 약 103px) 크면 옆으로 크게 벌어지며
-         완만하게 오른다(세로 최소 약 49px). 세로 간격이 최소 49px이라
-         돌끼리·이름표끼리 겹치지 않는다 */
-      var len=98+mapRand()*16,rad=angle*Math.PI/180;
-      var dx=len*Math.sin(rad),dy=len*Math.cos(rad);
+      /* 세로 상승폭은 각도에 맞춰 35~71px로 두고 가로폭을 dy/tan(각도)로
+         정하므로, 구간 선이 수평선과 이루는 각도가 뽑은 각도 그대로다.
+         10도면 옆으로 약 200px 길게 벌어지며 완만하게, 40도면 약 80px만
+         가며 가파르게 오른다. 세로 간격이 최소 30px(아래 줄인 경우)이라
+         이름표끼리 겹치지 않고, 되꺾여 돌아오는 돌과는 두 구간 상승폭
+         합이 65px를 넘어 돌끼리도 겹치지 않는다 */
+      var dy=38+(angle-10)+(mapRand()*6-3);
+      var dx=dy/Math.tan(angle*Math.PI/180);
       if(mapGenRun<=0){
         if(s>2)mapGenDir=-mapGenDir;
         mapGenRun=2+Math.floor(mapRand()*3);   /* 한쪽으로 2~4구간 이어간다 */
       }
       var prev=mapPosCache[s-1];
-      var off=prev.off+mapGenDir*dx;
-      if(Math.abs(off)>bound){
-        /* 지도 끝에 닿으면 각도는 그대로 두고 방향만 되꺾는다 */
-        mapGenDir=-mapGenDir;
-        mapGenRun=2+Math.floor(mapRand()*3);
-        off=prev.off+mapGenDir*dx;
+      var roomR=bound-prev.off,roomL=prev.off+bound;
+      var room=mapGenDir>0?roomR:roomL,oppRoom=mapGenDir>0?roomL:roomR;
+      if(dx>room){
+        if(dx<=oppRoom){
+          /* 지도 끝에 닿으면 각도는 그대로 두고 방향만 되꺾는다 */
+          mapGenDir=-mapGenDir;
+          mapGenRun=2+Math.floor(mapRand()*3);
+        }else{
+          /* 양쪽 다 모자라면 더 넓은 쪽 끝까지만 가되 가로·세로를 같은
+             비율로 줄여 각도를 지킨다. 세로가 30px 아래로 줄면 30px로
+             올려 이름표 겹침을 막는데, 이때도 각도는 10~16도 안에 든다 */
+          mapGenDir=roomR>=roomL?1:-1;
+          dx=Math.max(roomR,roomL);
+          dy=Math.max(30,dx*Math.tan(angle*Math.PI/180));
+          mapGenRun=2+Math.floor(mapRand()*3);
+        }
       }
+      var off=prev.off+mapGenDir*dx;
       mapGenRun--;
       mapGenPrev2Angle=mapGenPrevAngle;mapGenPrevAngle=angle;
       mapPosCache.push({off:off,up:prev.up+dy});
@@ -2533,7 +2548,7 @@
   function buildMap(count,next){
     var map=$("stageMap");
     /* 화면 너비가 크게 바뀌었으면(회전·창 크기) 그 너비에 맞춰 길을 다시
-       만든다. 각도는 어느 너비에서도 25~60도 랜덤으로 다시 뽑힌다 */
+       만든다. 수평 기준 각도는 어느 너비에서도 10~40도 랜덤으로 다시 뽑힌다 */
     var w=mapWidthPx();
     if(!mapGenWidth||Math.abs(w-mapGenWidth)>30)resetMapGen(w);
     mapCount=count;

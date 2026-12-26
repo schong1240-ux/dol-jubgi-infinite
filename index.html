@@ -1719,7 +1719,7 @@
     </div>
     <div class="char-detail" id="charDetail" aria-live="polite"></div>
     <button class="text-link-btn" id="infoBtnChar" aria-haspopup="dialog" aria-controls="infoOverlay">i &nbsp;규칙 · 아이템 12종 · 캐릭터별 아이템 설명</button>
-    <button class="big-btn char-confirm" id="charConfirm">선택</button>
+    <button type="button" class="big-btn char-confirm" id="charConfirm">선택</button>
   </div>
 </div>
 
@@ -2636,6 +2636,7 @@
     renderCharPickState();
     buildCharItemChips();
     renderCharDetail(pendingChar);
+    $("charOverlay").scrollTop=0; /* 다시 열 때도 창 전체가 맨 위부터 한 화면에 보이게 */
     $("charOverlay").classList.add("open");
   }
   function chooseChar(kind){

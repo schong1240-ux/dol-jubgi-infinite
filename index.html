@@ -810,7 +810,8 @@
   .rank-empty{margin-top:9px;text-align:center;font-size:13.5px;font-weight:700;color:#8a5a20;line-height:1.55}
   .ranking-close{width:100%}
 
-  /* 메인 메뉴(랭킹·설정·계정)는 상단 스피커 옆 아이콘 줄로 모았다 */
+  /* 메인 메뉴(랭킹·설정)는 상단 스피커 옆 아이콘 줄로 모았다.
+     로그인·로그아웃은 상단에 두지 않고 설정 화면 안에만 둔다. */
   .intro-user{margin-top:13px;font-size:13.5px;font-weight:900;color:#ffe9a8;
     text-shadow:0 1px 3px rgba(8,6,18,.95);animation:rise-in .55s ease both .45s}
 
@@ -1079,11 +1080,10 @@
     <span class="char-faces" id="charFaces" aria-hidden="true"></span>
     <span class="char-select-chevron" aria-hidden="true">›</span>
   </button>
-  <!-- 랭킹·설정·계정은 스피커 옆 작은 아이콘 한 줄로 -->
+  <!-- 랭킹·설정은 스피커 옆 작은 아이콘 한 줄로 (로그인·로그아웃은 설정 안에) -->
   <div class="top-icon-cluster intro-top-icons">
     <button class="icon-btn labeled" id="rankingBtnMain" title="랭킹 보기" aria-label="랭킹 보기" aria-haspopup="dialog" aria-controls="rankingOverlay"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a5 5 0 0 1-5 5h-.4A6 6 0 0 1 13 16.9V19h3.5v2h-9v-2H11v-2.1A6 6 0 0 1 8.4 13H8a5 5 0 0 1-5-5V5h3zM5 7v1a3 3 0 0 0 2.2 2.9A8.6 8.6 0 0 1 7 7zm14 0h-2a8.6 8.6 0 0 1-.2 3.9A3 3 0 0 0 19 8z" fill="#c97e1e"/></svg><span class="btn-label">랭킹</span></button>
     <button class="icon-btn labeled" id="settingsBtnMain" title="설정·내 정보" aria-label="설정·내 정보" aria-haspopup="dialog" aria-controls="settingsOverlay"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="#5a3c14"/></svg><span class="btn-label">설정</span></button>
-    <button class="icon-btn labeled" id="introAccountBtn" title="로그아웃" aria-label="로그아웃"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#5a3c14"/><path d="M4.5 20.5c.8-3.8 3.8-5.7 7.5-5.7s6.7 1.9 7.5 5.7z" fill="#5a3c14"/></svg><span class="btn-label" id="introAccountLabel">로그아웃</span></button>
     <button class="icon-btn labeled" id="soundBtnIntro" title="소리 켜기/끄기" aria-label="소리 켜기/끄기"></button>
   </div>
   <div class="intro-kicker">보름달 아래 한옥 마루 대결</div>
@@ -1285,16 +1285,16 @@
 </div>
 
 
-<!-- ===== 설정 / 내 정보: 개인정보처리방침, 계정 삭제, 게스트 기록 삭제 경로 ===== -->
+<!-- ===== 설정 / 내 정보: 로그인 상태·로그인·로그아웃, 개인정보처리방침, 계정 삭제 ===== -->
 <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="modal info-modal">
     <h2 id="settingsTitle">설정 · 내 정보</h2>
     <div class="info-scroll">
       <div class="settings-rows" id="settingsRows"></div>
       <div class="settings-btns">
-        <button class="big-btn secondary" id="settingsPrivacyBtn" aria-haspopup="dialog" aria-controls="privacyOverlay">개인정보처리방침 보기</button>
         <button class="big-btn" id="settingsLoginBtn" style="display:none">로그인 · 가입하기</button>
         <button class="big-btn secondary" id="settingsLogoutBtn" style="display:none">로그아웃</button>
+        <button class="big-btn secondary" id="settingsPrivacyBtn" aria-haspopup="dialog" aria-controls="privacyOverlay">개인정보처리방침 보기</button>
         <button class="big-btn danger-btn" id="settingsDeleteAccountBtn" style="display:none">계정 삭제</button>
         <button class="big-btn danger-btn" id="settingsDeleteGuestBtn" style="display:none">게스트 기록 삭제</button>
       </div>
@@ -4083,12 +4083,7 @@
   function updateAuthUI(){
     $("introUser").textContent=currentUser?currentUser.id+"님으로 로그인 중"
       :isGuest?"게스트로 플레이 중 · 기록은 이 기기에만 저장돼요":"";
-    var btn=$("introAccountBtn");
-    btn.style.display=hasPlayer()?"":"none";
-    var accountLabel=currentUser?"로그아웃":"로그인";
-    $("introAccountLabel").textContent=accountLabel;
-    btn.setAttribute("aria-label",currentUser?"로그아웃":"로그인 · 가입하기");
-    btn.title=currentUser?"로그아웃":"로그인 · 가입하기";
+    /* 로그인·로그아웃 버튼은 상단 아이콘 줄에 두지 않고 설정 안에만 둔다 */
     /* 저장된 게스트 기록이 있으면 이어서 플레이한다는 것을 알린다 */
     var guest=loadGuestSave();
     $("guestSub").textContent=(guest&&guestHasProgress(guest))
@@ -4299,12 +4294,6 @@
     $("authId").value=prevId;$("authPw").value="";
     showAuth();
   }
-  $("introAccountBtn").addEventListener("click",function(){
-    clickSound();
-    if(currentUser)doLogout();
-    else if(isGuest)showAuth(); /* 게스트 기록은 그대로 두고 로그인·가입으로 */
-  });
-
 
   /* ===== 개인정보처리방침 / 설정·내 정보 / 계정·게스트 기록 삭제 =====
      구글 플레이 등록 기준: 개인정보처리방침과 계정 삭제 경로가 앱 안에
@@ -4356,15 +4345,16 @@
   function refreshSettings(){
     fillSupportInfo();
     var rows=$("settingsRows");rows.textContent="";
-    rows.appendChild(settingsRow("플레이 방식",
-      currentUser?currentUser.id+"님으로 로그인 중":isGuest?"게스트":"로그인 안 함"));
+    rows.appendChild(settingsRow("로그인 상태",
+      currentUser?currentUser.id+"님으로 로그인 중":isGuest?"게스트로 플레이 중":"로그인 안 함"));
     rows.appendChild(settingsRow("누적 점수",totalScore().toLocaleString("ko-KR")+"점"));
     rows.appendChild(settingsRow("깬 스테이지",save.cleared.length+"개 · 다음은 스테이지 "+nextStageNum()));
     rows.appendChild(settingsRow("서버 랭킹",
       currentUser?"아이디·점수·스테이지만 전송":"게스트 기록은 전송하지 않음"));
     rows.appendChild(settingsRow("광고","현재 표시되지 않음"));
     rows.appendChild(settingsRow("권한","위치·연락처 등 요청 없음"));
-    $("settingsLoginBtn").style.display=isGuest?"":"none";
+    /* 로그인 안 했으면(게스트 포함) 로그인·가입, 로그인 중이면 로그아웃 */
+    $("settingsLoginBtn").style.display=currentUser?"none":"";
     $("settingsLogoutBtn").style.display=currentUser?"":"none";
     $("settingsDeleteAccountBtn").style.display=currentUser?"":"none";
     var guest=loadGuestSave();

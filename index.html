@@ -136,9 +136,9 @@
   .stage-head span{font-size:12px;color:var(--cream-dim);font-weight:700;text-align:right;
     text-shadow:0 1px 3px rgba(8,6,18,.9)}
 
-  /* 스테이지 지도: 한옥 배경 위에 흑백 바둑돌 징검다리가 지그재그로 이어진다.
-     좌우 폭은 처음 것과 넓게 벌렸던 것의 중간 정도로 좁히고, 돌 간격을
-     넉넉히 둬 한 화면에 여섯일곱 개쯤 보인다. 아래로 스크롤하면 끝없이 이어진다.
+  /* 스테이지 지도: 한옥 배경 위에 흑백 바둑돌 징검다리가 아래에서 위로 이어진다.
+     스테이지 1이 맨 아래, 숫자가 커질수록 위로 올라가고, 길은 왼쪽으로 몇 개,
+     오른쪽으로 몇 개 구불구불 꺾인다. 위로 스크롤하면 끝없이 이어진다.
      지도 배경은 반투명이라 뒤의 한옥 마루·보름달·등불이 그대로 비친다 */
   .stage-map{position:relative;flex:1;min-height:196px;margin-top:2px;border-radius:24px;
     overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
@@ -1056,9 +1056,9 @@
 
     <div class="stage-head">
       <h2>징검다리 돌길 지도</h2>
-      <span>아래로 스크롤하면 끝없이 이어져요</span>
+      <span>위로 올라갈수록 끝없이 이어져요</span>
     </div>
-    <div class="stage-map" id="stageMap" tabindex="0" aria-label="징검다리 돌길 스테이지 지도. 아래로 스크롤하면 스테이지가 끝없이 이어져요"></div>
+    <div class="stage-map" id="stageMap" tabindex="0" aria-label="징검다리 돌길 스테이지 지도. 스테이지 1이 맨 아래에 있고, 위로 스크롤하면 스테이지가 끝없이 이어져요"></div>
 
     <div class="home-foot">
       <div class="tip">생각해 보기 — 규칙마다 상대에게 몇 개를 남기면 이길 수 있을까요?</div>
@@ -2277,23 +2277,53 @@
   function nextStageNum(){
     var n=1;while(isCleared(n))n++;return n;
   }
-  /* ===== 징검다리 돌길 지도: 한옥 배경 위에 흑백 바둑돌이 지그재그로 이어진다.
-     좌우 폭은 처음 것과 넓게 벌렸던 것(20~80%)의 중간 정도인 32~71%로 하고,
-     돌 간격을 넉넉히 둬 한 화면에 여섯일곱 개쯤 보인다(열 개를 맞추지 않는다).
-     아래로 스크롤하면 끝없이 더 생성된다(상한 없음). 처음부터 60개 이상 표시.
+  /* ===== 징검다리 돌길 지도: 아래에서 위로 올라가는 구불구불한 길 =====
+     스테이지 1이 맨 아래, 숫자가 커질수록 위로 올라간다. 길은 좌우로
+     하나씩 번갈아 꺾이지 않고, 오른쪽으로 3~4개 이어지다 왼쪽으로 3~4개,
+     때로는 2~3개만 가다 되꺾이는 식으로 불규칙하게 굽이친다(캔디크러시식).
+     아래 MAP_X_PATTERN이 그 굽이의 뼈대이고, 스테이지마다 고정된 흔들림
+     (지터)과 돌 간격 차이로 같은 모양이 그대로 반복되지 않게 한다.
+     위로 스크롤하면 끝없이 더 생성된다(상한 없음). 처음부터 90개 이상 표시.
      내 캐릭터는 다음에 깰 스테이지 돌 위에 서 있고,
-     깨고 돌아오면 다음 돌로 폴짝 뛰어 이동한다. ===== */
-  var MAP_ROW_H=72,MAP_TOP=80;
+     깨고 돌아오면 위쪽 다음 돌로 폴짝 뛰어 이동한다. ===== */
+  var MAP_TOP_PAD=92;      /* 맨 위 돌 위 여백(캐릭터·보름달 자리) */
+  var MAP_BOTTOM_PAD=78;   /* 스테이지 1 아래 여백 */
   var mapBuilt=0;          /* 지금까지 만든 스테이지 수 */
+  var mapCount=0;          /* 지금 지도에 깔린 스테이지 수(맨 위 스테이지) */
   var mapInner=null,mapPathEls=null,mapCharEl=null;
   var mapCharStage=null;   /* 캐릭터가 서 있던 스테이지(다음 도전) */
-  var MAP_X=[50,70,34,67,32,65,37,71];
-  function mapNodePos(stage){
-    /* 중간 폭 지그재그: 왼쪽 32%와 오른쪽 71% 사이를 오간다.
-       규칙 이름표는 돌 옆 가운데 쪽에 붙어 다음 돌과 겹치지 않는다 */
-    return {x:MAP_X[(stage-1)%MAP_X.length],y:MAP_TOP+(stage-1)*MAP_ROW_H};
+  /* 굽이 뼈대: 오른쪽으로 몇 개, 왼쪽으로 몇 개씩 이어지는 x 위치(%) */
+  var MAP_X_PATTERN=[34,50,64,75,63,49,36,25,37,52,66,55,41,28,
+                     40,55,69,78,67,53,39,51,65,74,62,47,33,22,
+                     34,49,63,52,38,26,38,53,67,76,64,49,35,24];
+  /* 스테이지별 위치 캐시: {x:가로 %, up:스테이지 1보다 위로 올라간 거리 px}.
+     고정 시드 난수라 새로고침·재방문해도 같은 스테이지는 늘 같은 자리다. */
+  var mapPosCache=[null];
+  var mapSeed=20261226;
+  function mapRand(){
+    mapSeed=(mapSeed*1664525+1013904223)>>>0;
+    return mapSeed/4294967296;
   }
-  function mapInnerHeight(count){return MAP_TOP+count*MAP_ROW_H+40;}
+  function ensureMapPos(stage){
+    while(mapPosCache.length<=stage){
+      var s=mapPosCache.length;
+      var jitter=(mapRand()*2-1)*3;
+      var x=MAP_X_PATTERN[(s-1)%MAP_X_PATTERN.length]+jitter;
+      x=Math.max(19,Math.min(81,x));
+      var up=s===1?0:mapPosCache[s-1].up+63+mapRand()*19;
+      mapPosCache.push({x:x,up:up});
+    }
+    return mapPosCache[stage];
+  }
+  function mapInnerHeight(count){
+    return MAP_TOP_PAD+ensureMapPos(count).up+MAP_BOTTOM_PAD;
+  }
+  function mapNodePos(stage){
+    /* 맨 위 스테이지(mapCount)를 기준으로 위아래를 뒤집어,
+       스테이지 1이 지도 맨 아래에 오게 한다 */
+    var p=ensureMapPos(stage),top=ensureMapPos(Math.max(mapCount,stage));
+    return {x:p.x,y:MAP_TOP_PAD+(top.up-p.up)};
+  }
   function updateMapChar(){
     if(mapCharEl)mapCharEl.querySelector("img").src=CHAR_SRC[playerKind()].normal;
   }
@@ -2302,6 +2332,7 @@
     var cleared=isCleared(stage),unlocked=isStageUnlocked(stage);
     var pos=mapNodePos(stage);
     var b=document.createElement("button");
+    b.dataset.stage=stage;
     b.className="stage-node "+(stage%2===1?"stone-b":"stone-w")+
       (pos.x>50?" label-l":" label-r")+
       (stage===next?" next":"")+(unlocked?"":" locked");
@@ -2320,15 +2351,20 @@
     return b;
   }
   function mapPathD(count){
-    /* 돌과 돌 사이를 부드러운 곡선으로 잇는다 */
+    /* 돌과 돌 사이를 부드러운 곡선으로 잇는다. 앞뒤 돌 방향을 반영하는
+       캣멀롬 곡선이라, 몇 개씩 이어지는 굽이가 끊기지 않고 흘러간다 */
     var pts=[];
     for(var s=1;s<=count;s++)pts.push(mapNodePos(s));
     if(!pts.length)return "";
-    var d="M"+pts[0].x.toFixed(1)+" "+pts[0].y;
-    for(var i=1;i<pts.length;i++){
-      var p0=pts[i-1],p1=pts[i],my=(p0.y+p1.y)/2;
-      d+=" C"+p0.x.toFixed(1)+" "+my.toFixed(0)+","+p1.x.toFixed(1)+" "+my.toFixed(0)+
-         ","+p1.x.toFixed(1)+" "+p1.y;
+    function clampX(v){return Math.max(6,Math.min(94,v));}
+    var d="M"+pts[0].x.toFixed(1)+" "+pts[0].y.toFixed(0);
+    for(var i=0;i<pts.length-1;i++){
+      var p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],
+          p3=pts[Math.min(pts.length-1,i+2)];
+      var c1x=clampX(p1.x+(p2.x-p0.x)/6),c1y=p1.y+(p2.y-p0.y)/6;
+      var c2x=clampX(p2.x-(p3.x-p1.x)/6),c2y=p2.y-(p3.y-p1.y)/6;
+      d+=" C"+c1x.toFixed(1)+" "+c1y.toFixed(0)+","+c2x.toFixed(1)+" "+c2y.toFixed(0)+
+         ","+p2.x.toFixed(1)+" "+p2.y.toFixed(0);
     }
     return d;
   }
@@ -2348,6 +2384,7 @@
   }
   function buildMap(count,next){
     var map=$("stageMap");
+    mapCount=count;
     map.innerHTML="";
     mapInner=document.createElement("div");
     mapInner.className="map-inner";
@@ -2358,8 +2395,8 @@
       '<path d="'+d+'" fill="none" stroke="rgba(202,164,102,.42)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:25px"/>'+
       '<path d="'+d+'" fill="none" stroke="rgba(253,243,218,.20)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:25px;stroke-dasharray:2px 14px"/>'+
       '<path d="'+d+'" fill="none" stroke="rgba(255,233,176,.85)" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:4px;stroke-dasharray:0.1px 13px"/></svg>'+
-      '<span class="map-deco" style="right:4%;top:8px">'+MOON+'</span>'+
-      '<span class="map-deco" style="left:4%;top:14px">'+STARS+'</span>';
+      '<span class="map-deco map-deco-top" style="right:4%;top:8px">'+MOON+'</span>'+
+      '<span class="map-deco map-deco-top" style="left:4%;top:14px">'+STARS+'</span>';
     mapPathEls=mapInner.querySelectorAll("path");
     appendMapDeco(1,count);
     for(var s=1;s<=count;s++)mapInner.appendChild(makeStageNode(s,next));
@@ -2376,29 +2413,43 @@
     mapBuilt=count;
   }
   function appendMapStages(more){
+    /* 새 스테이지는 지도 위쪽에 붙는다. 기존 돌·장식·캐릭터를 늘어난
+       높이만큼 아래로 밀고 스크롤도 같은 만큼 내려, 보고 있던 화면이
+       튀지 않게 한다. 보름달·별은 하늘인 맨 위에 그대로 둔다. */
     if(!mapInner)return;
+    var map=$("stageMap");
     var next=nextStageNum();
     var from=mapBuilt+1,to=mapBuilt+more;
-    mapInner.style.height=mapInnerHeight(to)+"px";
+    var oldHeight=mapInnerHeight(mapBuilt),newHeight=mapInnerHeight(to);
+    var delta=newHeight-oldHeight,oldScroll=map.scrollTop;
+    mapCount=to;
+    mapInner.style.height=newHeight+"px";
     var svg=mapInner.querySelector(".path-svg");
-    svg.setAttribute("viewBox","0 0 100 "+mapInnerHeight(to));
-    svg.style.height=mapInnerHeight(to)+"px";
+    svg.setAttribute("viewBox","0 0 100 "+newHeight);
+    svg.style.height=newHeight+"px";
     var d=mapPathD(to);
     mapPathEls.forEach(function(p){p.setAttribute("d",d);});
+    var shift=mapInner.querySelectorAll(".stage-node,.map-deco:not(.map-deco-top)");
+    Array.prototype.forEach.call(shift,function(el){
+      el.style.top=(parseFloat(el.style.top)+delta)+"px";
+    });
+    if(mapCharEl)mapCharEl.style.top=(parseFloat(mapCharEl.style.top)+delta)+"px";
     appendMapDeco(from,to);
     for(var s=from;s<=to;s++)mapInner.appendChild(makeStageNode(s,next));
     mapBuilt=to;
+    map.scrollTop=oldScroll+delta;
   }
   $("stageMap").addEventListener("scroll",function(){
     var map=$("stageMap");
-    /* 아래쪽 끝에 가까워지면 다음 스테이지들을 계속 더 만든다 */
-    if(map.scrollTop+map.clientHeight>map.scrollHeight-700)appendMapStages(30);
+    /* 위쪽 끝에 가까워지면 다음 스테이지들을 위로 계속 더 만든다 */
+    if(map.scrollTop<700)appendMapStages(30);
   });
   function scrollMapToStage(stage,smooth){
     var map=$("stageMap");
     if(!map.clientHeight)return;
     var y=mapNodePos(stage).y;
-    map.scrollTo({top:Math.max(0,y-map.clientHeight*0.52),
+    /* 현재 돌을 화면 아래쪽에 둬, 올라갈 다음 돌들이 위에 보이게 한다 */
+    map.scrollTo({top:Math.max(0,y-map.clientHeight*0.62),
       behavior:smooth&&!reduceMotion?"smooth":"auto"});
   }
   function hopMapChar(fromStage,toStage){
@@ -2424,7 +2475,7 @@
     $("scorePlaque").setAttribute("aria-label",
       (currentUser?currentUser.id+"님 ":isGuest?"게스트 ":"")+"점수 "+scoreText+"점");
     var next=nextStageNum();
-    var count=Math.max(60,next+36);
+    var count=Math.max(90,next+72);
     buildMap(count,next);
     var map=$("stageMap");
     var visible=map.clientHeight>0&&document.body.classList.contains("started")&&

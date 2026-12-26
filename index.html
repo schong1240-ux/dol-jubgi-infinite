@@ -273,24 +273,29 @@
   /* ===== 대결 장면: 컴퓨터는 판 위쪽, 나는 판 아래쪽에 마주 앉는다 ===== */
   .arena{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;
     justify-content:center;align-items:center}
-  .seat{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:16px;
+  .seat{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:12px;
     width:100%;padding:0 6px}
-  .seat-cpu{z-index:1;margin-bottom:-14px}
-  .seat-cpu .seat-info,.seat-cpu .bowl-wrap{align-self:center;transform:translateY(-10px);z-index:4}
-  .seat-player{z-index:1;margin-top:-16px}
-  /* 발밑 원판(방석): 캐릭터와 함께 바둑판 뒤에 있다.
-     자리(.seat) 층이 판(.board-zone)보다 낮아 원판이 윗줄·아랫줄 돌을 가리지 않는다. */
-  .seat::before{content:"";position:absolute;left:50%;bottom:2px;transform:translateX(-50%);
-    width:190px;height:34px;border-radius:50%;
+  /* 자리(.seat)에는 z-index를 주지 않는다. 그래야 원판은 바둑판 뒤(z 1 < 5),
+     캐릭터는 바둑판 앞(z 7 > 5)에 따로 놓을 수 있다.
+     자리에 z-index를 주면 그 안의 원판·캐릭터가 한 층으로 묶여 버린다. */
+  .seat-cpu{margin-bottom:-10px}
+  .seat-cpu .seat-info,.seat-cpu .bowl-wrap{align-self:center;transform:translateY(-10px);z-index:6}
+  .seat-player{margin-top:-10px}
+  /* 발밑 원판(방석): 바둑판 뒤에 있어 윗줄·아랫줄 돌을 가리지 않는다. */
+  .seat::before{content:"";position:absolute;left:50%;bottom:2px;z-index:1;transform:translateX(-50%);
+    width:168px;height:30px;border-radius:50%;
     background:repeating-radial-gradient(ellipse at center,#d9b878 0 5px,#c49a52 5px 10px);
     border:2px solid rgba(122,79,28,.65);
     box-shadow:0 8px 16px rgba(8,6,18,.5),inset 0 2px 5px rgba(255,246,218,.6);
     transition:box-shadow .25s}
   .seat.turn::before{box-shadow:0 0 0 3px rgba(242,176,74,.75),0 0 30px rgba(242,176,74,.75),0 8px 16px rgba(8,6,18,.5)}
-  .seat .char-wrap{width:72px;height:104px;z-index:2}
-  .seat-player .char-wrap{width:74px;height:108px}
+  /* 캐릭터는 바둑판보다 앞(z 7 > 5)이라 돌을 주우러 판 위로 가도 숨지 않는다.
+     top으로 살짝 올려 발이 원판 가운데 위에 서 있게 한다(transform이 아니라
+     top이라 줍기 이동 애니메이션과 겹치지 않고, 제자리로 돌아오면 그대로 선다). */
+  .seat .char-wrap{width:56px;height:80px;z-index:7;top:-12px}
+  .seat-player .char-wrap{width:58px;height:84px}
   .seat.turn .char-wrap img{animation:char-bob .65s ease-in-out infinite alternate}
-  .seat-info{position:relative;z-index:2;min-width:104px;text-align:center;padding:7px 10px 6px;border-radius:16px;
+  .seat-info{position:relative;z-index:6;min-width:96px;text-align:center;padding:7px 10px 6px;border-radius:16px;
     background:var(--hanji);border:2.5px solid var(--hanji-line);
     box-shadow:0 6px 14px rgba(10,8,20,.42);transition:border-color .25s,background .25s,box-shadow .25s}
   .seat.turn .seat-info{border-color:var(--amber);background:rgba(255,243,208,.97);
@@ -324,8 +329,8 @@
     border-color:#1b2a44;text-decoration:line-through;text-decoration-thickness:2px;
     box-shadow:0 2px 5px rgba(20,28,54,.45)}
   /* 바둑통: 주운 돌이 날아와 담기는 곳 */
-  .bowl-wrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px}
-  .bowl{position:relative;width:66px;height:50px}
+  .bowl-wrap{position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .bowl{position:relative;width:60px;height:46px}
   .bowl .bowl-body{position:absolute;left:0;right:0;bottom:0;height:36px;
     border-radius:6px 6px 30px 30px/6px 6px 34px 34px;
     background:repeating-linear-gradient(92deg,rgba(120,72,26,.22) 0 3px,transparent 3px 9px),
@@ -350,8 +355,9 @@
   .bowl.pop{animation:bowl-pop .38s cubic-bezier(.2,1.6,.4,1)}
   @keyframes bowl-pop{0%{transform:scale(1)}40%{transform:scale(1.16) rotate(-3deg)}100%{transform:scale(1)}}
   /* 차례인 캐릭터가 통통 이동해 돌을 주워 온다. JS가 캐릭터를 발밑 기준으로
-     옮기고 조금 작아지지만, 층은 언제나 바둑판·돌 뒤에 둔다. */
-  .seat.moving{z-index:1} /* 튀어나와 이동 중에도 캐릭터·원판은 바둑판 뒤 */
+     옮기고 조금 작아진다. 이동 중에도 캐릭터는 바둑판 앞, 원판만 바둑판 뒤다.
+     자리에 z-index를 주면 둘이 한 층으로 묶이므로 이동 중에도 주지 않는다. */
+  .seat.moving{z-index:auto}
   .seat .char-wrap{transform-origin:50% 100%}
   .seat .char-wrap.on-board{will-change:transform}
   .seat .char-wrap img{position:relative;z-index:1}
@@ -367,7 +373,7 @@
   /* 판 위에서는 제자리 들썩임을 멈추고, 숙여 줍는 동작만 한다 */
   .seat .char-wrap.on-board img{animation:none}
   .seat .char-wrap.on-board.act-pick img{animation:pick-bend .42s ease-in-out}
-  .board-zone{position:relative;z-index:5;display:flex;justify-content:center;width:100%} /* 바둑판·돌이 캐릭터·원판보다 앞 */
+  .board-zone{position:relative;z-index:5;display:flex;justify-content:center;width:100%} /* 층 순서: 원판(1) < 바둑판·돌(5) < 정보·바둑통(6) < 캐릭터(7) */
   .remaining-pill{position:absolute;z-index:8;right:6px;top:-13px;display:flex;align-items:center;gap:7px;
     padding:5px 13px 5px 11px;border-radius:999px;
     background:var(--hanji);border:2.5px solid var(--hanji-line);
@@ -377,9 +383,10 @@
 
   /* 바둑판: 가로 9줄 × 세로 9줄 정사각형, 화점 5곳, 돌은 교차점 위에.
      모서리가 둥근 나무 판에 옆면 두께와 그림자를 줬다.
-     너비는 화면 너비와 남은 높이 중 작은 쪽에 맞춰 한 화면에 잘리지 않게 한다. */
+     너비는 화면 너비와 남은 높이 중 작은 쪽에 맞춰 한 화면에 잘리지 않게 한다.
+     위아래 캐릭터 자리와 하단 버튼을 줄인 만큼 판을 크게 잡는다. */
   .ground{position:relative;margin:4px auto 6px;aspect-ratio:1/1;
-    width:min(94%,max(160px,calc(100dvh - 640px)));border-radius:20px;
+    width:min(96%,max(160px,calc(100dvh - 525px)));border-radius:20px;
     container-type:size;
     background:
       radial-gradient(120% 90% at 50% 0%,rgba(255,246,214,.5),transparent 55%),
@@ -423,14 +430,14 @@
   .spark{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:7;
     animation:spark-fly .6s ease-out forwards}
   @keyframes spark-fly{to{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}}
-  .message{min-height:34px;display:flex;align-items:center;justify-content:center;text-align:center;
-    font-size:16px;font-weight:900;line-height:1.35;padding:5px 8px 1px;color:var(--cream);
+  .message{min-height:28px;display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:15px;font-weight:900;line-height:1.3;padding:3px 8px 0;color:var(--cream);
     text-shadow:0 1px 3px rgba(8,6,18,.95),0 0 14px rgba(8,6,18,.6)}
   .message .sub{display:block;font-size:12.5px;font-weight:700;color:var(--cream-dim)}
-  .take-row{display:flex;gap:10px;margin-top:4px}
+  .take-row{display:flex;gap:8px;margin-top:3px}
   /* 돌 그림·글자는 버튼 아래쪽에 모아 위쪽을 비워 둔다.
      가운데 위에 오는 '사용함'·'사용 못 함' 표시와 겹치지 않는다. */
-  .take-btn{position:relative;overflow:hidden;flex:1;min-height:66px;border-radius:22px;padding:9px 4px 7px;color:#fff8e8;
+  .take-btn{position:relative;overflow:hidden;flex:1;min-height:56px;border-radius:19px;padding:7px 4px 6px;color:#fff8e8;
     display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;
     border:2.5px solid rgba(253,243,218,.85);
     transition:transform .1s,opacity .2s,filter .2s}
@@ -464,26 +471,26 @@
      회색으로 꺼 버리면 사용하지 않은 숫자까지 사용한 것처럼 보인다.
      꺼진 회색은 '사용함'·'사용 못 함' 버튼에만 쓴다. */
   .take-btn:disabled:not(.used):not(.cant){opacity:.85;filter:saturate(.9);cursor:not-allowed}
-  .take-btn .dots{display:flex;gap:4px;height:27px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:64px}
-  .take-btn .dot{width:16px;height:16px;border-radius:50%}
+  .take-btn .dots{display:flex;gap:3px;height:22px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:64px}
+  .take-btn .dot{width:14px;height:14px;border-radius:50%}
   .take-btn .dot.black{background:radial-gradient(circle at 32% 24%,#777784,#1d1d24 55%,#000);
     box-shadow:inset -2px -3px 4px rgba(0,0,0,.7),0 2px 3px rgba(20,12,30,.5)}
   .take-btn .dot.white{background:radial-gradient(circle at 32% 24%,#fff,#ece4d0 55%,#b3a98f);
     box-shadow:inset -2px -3px 4px rgba(122,100,58,.5),0 2px 3px rgba(20,12,30,.45)}
-  .take-btn .lbl{font-family:"Jua",sans-serif;font-size:20px;line-height:1;text-shadow:0 2px 2px rgba(20,12,30,.5);white-space:nowrap}
+  .take-btn .lbl{font-family:"Jua",sans-serif;font-size:18px;line-height:1;text-shadow:0 2px 2px rgba(20,12,30,.5);white-space:nowrap}
   .take-row.many{gap:6px}
-  .take-row.many .take-btn{padding:10px 1px 9px;border-radius:18px}
+  .take-row.many .take-btn{padding:8px 1px 7px;border-radius:18px}
   /* 버튼이 좁은 5·6개 줄에서도 표시는 가운데에 두고,
      글자·여백만 조금 줄여 버튼 안에 들어가게 한다 */
   .take-row.many .used-tag{padding:1px 4px;font-size:9px;letter-spacing:-.6px}
   .take-row.many .lbl{font-size:13.5px;letter-spacing:-.5px}
   .take-row.many .dot{width:12px;height:12px}
   .take-row.many .dots{gap:3px;max-width:48px}
-  .last-warn{text-align:center;font-size:12px;color:#ffb0a0;font-weight:900;min-height:17px;margin-top:5px;
+  .last-warn{text-align:center;font-size:11.5px;color:#ffb0a0;font-weight:900;min-height:14px;margin-top:3px;
     text-shadow:0 1px 3px rgba(8,6,18,.95)}
 
   /* ===== 선택 시간 10초: 숫자 + 줄어드는 바, 3초 이하 빨갛게 깜빡인다 ===== */
-  .timer-row{display:flex;align-items:center;gap:8px;margin-top:3px}
+  .timer-row{display:flex;align-items:center;gap:8px;margin-top:2px}
   .timer-num{flex:0 0 auto;min-width:64px;text-align:center;padding:2px 8px;border-radius:999px;
     font-family:"Jua",sans-serif;font-size:15px;color:#5a3c14;
     background:linear-gradient(180deg,#fdf3da,#eed9a8);border:2px solid #a87f3e;
@@ -501,14 +508,14 @@
   .timer-row.paused{opacity:.55}
 
   /* ===== 아이템 12종: 캐릭터마다 3개씩, 각 1개. 버튼에 이름과 숫자 효과를 같이 쓴다 ===== */
-  .item-row{display:flex;gap:8px;margin-top:6px}
-  .item-btn{position:relative;flex:1;min-height:54px;border-radius:17px;padding:5px 13px 4px 3px;
+  .item-row{display:flex;gap:7px;margin-top:4px}
+  .item-btn{position:relative;flex:1;min-height:46px;border-radius:15px;padding:4px 11px 3px 3px;
     display:flex;align-items:center;justify-content:center;gap:5px;color:#fff8e8;
     white-space:nowrap;text-shadow:0 2px 2px rgba(20,12,30,.5);
     border:2.5px solid rgba(253,243,218,.85);transition:transform .1s,opacity .2s,filter .2s}
   .item-btn svg{flex:0 0 auto;filter:drop-shadow(0 2px 2px rgba(20,12,30,.5))}
   .item-btn .item-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
-  .item-btn .item-name{font-family:"Jua",sans-serif;font-size:15.5px}
+  .item-btn .item-name{font-family:"Jua",sans-serif;font-size:14.5px}
   .item-btn .item-eff{font-family:"Noto Sans KR",sans-serif;font-size:10px;font-weight:900;color:#ffe9a8}
   .item-btn[data-item="hammer"]{background:linear-gradient(180deg,#8a6a4a,#5d4020);box-shadow:0 5px 0 #3c2812,0 10px 18px rgba(8,6,18,.5)}
   .item-btn[data-item="bomb"]{background:linear-gradient(180deg,#55555f,#2b2b33);box-shadow:0 5px 0 #17171d,0 10px 18px rgba(8,6,18,.5)}
@@ -539,10 +546,10 @@
   /* ===== 양쪽 상태 표시: 위쪽 컴퓨터 줄과 아래쪽 내 줄을 같은 모양으로 맞춘다.
      컴퓨터 아이템 3개(보유 ×1 / 사용함)와 금지 숫자·얼음·방패 같은 상태를
      한눈에 보이게 단순한 칩으로만 표시한다 ===== */
-  .side-status{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:6px;
-    padding:4px 7px;border-radius:14px;
+  .side-status{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px;
+    padding:3px 7px;border-radius:14px;
     background:rgba(22,18,44,.55);border:1.5px solid rgba(242,176,74,.45)}
-  .side-status.player-status{margin-top:6px}
+  .side-status.player-status{margin-top:4px}
   .side-label{flex:0 0 auto;font-family:"Jua",sans-serif;font-size:12.5px;color:#ffc46a;
     padding:1px 7px;border-radius:999px;background:rgba(90,58,20,.75);border:1px solid rgba(242,176,74,.6)}
   .side-items,.side-chips{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
@@ -1106,19 +1113,19 @@
     .intro-how{margin-top:8px}
   }
   @media (max-height:680px){
-    .ground{width:min(94%,max(158px,calc(100dvh - 566px)))}.take-btn{min-height:60px}.char-wrap{width:48px;height:72px}
-    .item-btn{min-height:45px;font-size:13.5px}.timer-num{min-width:56px;font-size:13.5px}
+    .ground{width:min(96%,max(140px,calc(100dvh - 470px)))}.take-btn{min-height:52px}.char-wrap{width:48px;height:72px}
+    .item-btn{min-height:42px;font-size:13.5px}.timer-num{min-width:56px;font-size:13.5px}
     /* 짧은 화면에서도 가운데 위 표시와 돌·글자가 겹치지 않게 줄인다 */
     .take-row.many .take-btn{padding-bottom:7px}
     .take-row.many .dots{height:22px;gap:2px}.take-row.many .dot{width:10px;height:10px}
     .take-row.many .lbl{font-size:12.5px}
     .stage-label{font-size:19px;padding:5px 8px 4px}.stage-label small{font-size:9.5px}
-    .seat .char-wrap{width:62px;height:90px}.seat-player .char-wrap{width:66px;height:96px}
+    .seat .char-wrap{width:48px;height:70px;top:-10px}.seat-player .char-wrap{width:50px;height:72px}
     .seat{gap:10px}.seat-info{min-width:92px;padding:5px 8px}.seat-info .who{font-size:15px}
-    .bowl{width:54px;height:42px}.seat::before{width:150px;height:27px}
+    .bowl{width:50px;height:40px}.seat::before{width:132px;height:24px}
     .score-plaque{margin-top:9px;padding:7px 24px 9px}.score-num{font-size:30px}
     .score-coin{width:29px;height:29px}
-    .message{min-height:40px;font-size:15px}.intro-stage{height:196px}
+    .message{min-height:30px;font-size:14px}.intro-stage{height:196px}
     .intro-ground{width:min(142px,47vw);bottom:8px}
     .intro-vs{font-size:24px}
     .intro-char .char-wrap{width:86px;height:128px}
@@ -4331,7 +4338,7 @@
     var restFeet={x:cr.left+cr.width/2,y:cr.bottom};
     var board=$("ground").getBoundingClientRect();
     /* 판 위에서는 조금 작아져서 돌들 사이를 다닐 수 있게 */
-    var boardScale=clamp(board.width*.22,56,80)/cr.height;
+    var boardScale=clamp(board.width*.20,50,72)/cr.height;
     var bowlScale=.84;
     /* 고른 돌은 랜덤이지만, 다니는 순서는 가까운 돌부터라 동선이 자연스럽다 */
     var order=targets.slice(),route=[],from={x:restFeet.x,y:restFeet.y};

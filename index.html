@@ -636,7 +636,15 @@
     background:rgba(255,253,244,.72);border:2px dashed rgba(168,127,62,.6);
     font-size:12.5px;line-height:1.6;color:#5d4020;font-weight:600}
   .char-detail b{font-family:"Jua",sans-serif;font-weight:400;font-size:15px;color:#7a3c08}
-  #charOverlay .modal{max-height:calc(100dvh - 48px - var(--bottom-pad));overflow-y:auto;overflow-x:hidden}
+  /* 스크롤은 창이 아니라 바깥 오버레이가 맡는다(로그인 창과 같은 방식).
+     창 자체가 스크롤되면 족자 위·아래 나무 막대(::before/::after)가
+     내용과 함께 움직여, 아래 막대가 닫기 위쪽에 가로선처럼 걸리고
+     양끝이 창 안쪽에서 네모나게 잘려 보인다. 오버레이가 스크롤하면
+     막대는 창 위·아래 바깥에 붙어 양끝까지 라운드로 이어진다. */
+  #charOverlay{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:24px 18px calc(24px + var(--bottom-pad))}
+  #charOverlay .modal{margin:auto;flex:0 0 auto}
   .char-row .first-btn{min-height:146px}
   .char-row .first-btn .char-wrap{height:70px}
 
@@ -1275,6 +1283,32 @@
   .info-panel .info-row:nth-child(even) .info-icon{animation-delay:.7s}
   @keyframes icon-sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
 
+  /* 캐릭터 선택 창은 스크롤 없이 한 화면에 다 들어간다.
+     창 높이를 화면 높이에 묶고, 제목·설명·상세·버튼은 고정 크기로 두되
+     캐릭터 카드 두 줄이 남은 높이에 맞춰 줄어든다. 족자 막대는 창
+     위·아래 바깥에 그대로 붙어 양끝까지 라운드로 이어진다. */
+  #charOverlay .modal{display:flex;flex-direction:column;
+    max-height:calc(100dvh - 48px - var(--bottom-pad));
+    padding:clamp(14px,2.4dvh,20px) 16px clamp(12px,2dvh,16px)}
+  #charOverlay .modal h2{flex:0 0 auto;font-size:clamp(23px,3.8dvh,29px);margin-bottom:2px}
+  #charOverlay .modal p{flex:0 0 auto;font-size:clamp(12px,1.9dvh,13.5px);
+    line-height:1.5;margin:0 0 clamp(7px,1.4dvh,11px)}
+  #charOverlay .char-row{flex:1 1 auto;min-height:0;
+    grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(5px,1dvh,7px)}
+  #charOverlay .char-row .first-btn{min-height:0;height:100%;
+    padding:clamp(20px,3.4dvh,25px) 0 6px;gap:2px}
+  #charOverlay .char-row .first-btn .char-wrap{flex:0 1 auto;min-height:32px;
+    width:100%;height:clamp(46px,10.5dvh,76px)}
+  #charOverlay .char-detail{flex:0 0 auto;margin-top:clamp(6px,1.2dvh,9px);
+    padding:8px 11px;font-size:clamp(11.5px,1.85dvh,12.5px);line-height:1.55}
+  #charOverlay .text-link-btn{flex:0 0 auto;min-height:38px;padding:7px 12px;
+    font-size:13.5px;margin-top:2px}
+  #charOverlay .char-confirm{flex:0 0 auto;width:100%;min-height:48px;margin-top:4px}
+  /* 아주 짧은 가로 화면에서는 억지로 눌러 담지 않고 오버레이 스크롤로 본다 */
+  @media (max-height:520px){
+    #charOverlay .modal{max-height:none}
+  }
+
   @media (prefers-reduced-motion:reduce){
     .seat.turn .char-wrap img,.stage-node.next .orb,.start-btn,.firefly,.stage-map,
     .score-plaque::after,.score-twinkle,.score-gain.show .score-gain-num,
@@ -1640,7 +1674,7 @@
 <div class="overlay" id="charOverlay" role="dialog" aria-modal="true" aria-labelledby="charTitle">
   <div class="modal">
     <h2 id="charTitle">내 캐릭터 고르기</h2>
-    <p>열 명 중 한 명을 골라요. 고른 캐릭터가 <b>나</b>가 되고,<br>스테이지마다 남은 아홉 명 중 한 명이 <b>랜덤으로 컴퓨터 상대</b>가 돼요.<br>캐릭터마다 쓸 수 있는 <b>아이템 3개</b>가 달라요. 카드 아래 아이콘이 그 캐릭터의 아이템이에요.</p>
+    <p>열 명 중 한 명을 눌러 놓고 아래 <b>선택</b>을 눌러요. 나머지 아홉 명 중 한 명이 스테이지마다 <b>컴퓨터 상대</b>가 돼요. 카드 아래 아이콘이 그 캐릭터의 <b>아이템 3개</b>예요.</p>
     <div class="first-row char-row">
       <button class="first-btn char-pick-btn male" id="pickMale">
         <span class="pick-badge" id="badgeMale"></span>
@@ -1685,7 +1719,7 @@
     </div>
     <div class="char-detail" id="charDetail" aria-live="polite"></div>
     <button class="text-link-btn" id="infoBtnChar" aria-haspopup="dialog" aria-controls="infoOverlay">i &nbsp;규칙 · 아이템 12종 · 캐릭터별 아이템 설명</button>
-    <button class="cancel" id="charCancel">닫기</button>
+    <button class="big-btn char-confirm" id="charConfirm">선택</button>
   </div>
 </div>
 
@@ -2574,10 +2608,9 @@
     if(!hasPlayer()){showAuth();return;}
     ensureAudio();clickSound();openCharSelect(false);
   });
-  function openCharSelect(firstTime){
-    $("charTitle").textContent=firstTime?"내 캐릭터 고르기":"내 캐릭터 바꾸기";
-    /* 처음 고를 때는 반드시 골라야 하므로 닫기 버튼을 숨긴다 */
-    $("charCancel").style.display=firstTime?"none":"";
+  /* 카드를 누르면 그 캐릭터를 놓고(미리 고르고), 아래 '선택'을 눌러야 확정된다 */
+  var pendingChar=null;
+  function renderCharPickState(){
     [["male",$("pickMale"),$("badgeMale")],["photo",$("pickPhoto"),$("badgePhoto")],
      ["man2",$("pickMan2"),$("badgeMan2")],["boy",$("pickBoy"),$("badgeBoy")],
      ["block",$("pickBlock"),$("badgeBlock")],["female",$("pickFemale"),$("badgeFemale")],
@@ -2585,16 +2618,24 @@
      ["girl",$("pickGirl"),$("badgeGirl")],["blockw",$("pickBlockw"),$("badgeBlockw")]]
     .forEach(function(row){
       var kind=row[0],btn=row[1],badge=row[2];
-      var mine=save.char===kind;
-      var isCpu=!!save.char&&cpuKind()===kind;
+      var mine=pendingChar===kind;
+      /* 컴퓨터 상대는 지금 내 캐릭터가 그대로일 때만 정해져 있다.
+         다른 캐릭터를 놓으면 선택한 뒤 나머지 중에서 다시 정해진다 */
+      var isCpu=!!save.char&&pendingChar===save.char&&cpuKind()===kind;
       btn.classList.toggle("selected",mine);
+      btn.setAttribute("aria-pressed",mine?"true":"false");
       badge.className="pick-badge"+(isCpu?" cpu-badge":"")+((mine||isCpu)?" show":"");
-      badge.textContent=mine?"내 캐릭터":(isCpu?"컴퓨터":"");
-      btn.setAttribute("aria-label",CHAR_NAME[kind]+" 캐릭터 고르기, 아이템 "+
-        charItemNames(kind)+(mine?", 지금 내 캐릭터예요":(isCpu?", 지금 컴퓨터 캐릭터예요":"")));
+      badge.textContent=mine?"선택 중":(isCpu?"컴퓨터":"");
+      btn.setAttribute("aria-label",CHAR_NAME[kind]+" 캐릭터 놓기, 아이템 "+
+        charItemNames(kind)+(mine?", 지금 선택 중이에요":(isCpu?", 지금 컴퓨터 캐릭터예요":"")));
     });
+  }
+  function openCharSelect(firstTime){
+    $("charTitle").textContent=firstTime?"내 캐릭터 고르기":"내 캐릭터 바꾸기";
+    pendingChar=save.char||"male";
+    renderCharPickState();
     buildCharItemChips();
-    renderCharDetail(save.char||"male");
+    renderCharDetail(pendingChar);
     $("charOverlay").classList.add("open");
   }
   function chooseChar(kind){
@@ -2610,10 +2651,15 @@
    ["pickBlock","block"],["pickFemale","female"],["pickGreenw","greenw"],
    ["pickWoman2","woman2"],["pickGirl","girl"],["pickBlockw","blockw"]]
   .forEach(function(pair){
-    $(pair[0]).addEventListener("click",function(){chooseChar(pair[1]);});
+    $(pair[0]).addEventListener("click",function(){
+      pendingChar=pair[1];
+      renderCharPickState();
+      renderCharDetail(pendingChar);
+      clickSound();
+    });
   });
-  $("charCancel").addEventListener("click",function(){
-    $("charOverlay").classList.remove("open");clickSound();
+  $("charConfirm").addEventListener("click",function(){
+    chooseChar(pendingChar||save.char||"male");
   });
 
   /* ===== 폭죽 ===== */
@@ -3937,8 +3983,8 @@
   function renderCharDetail(kind){
     var el=$("charDetail");
     if(!el)return;
-    var note=save.char===kind?" (내 캐릭터)":
-      (save.char&&cpuKind()===kind?" (컴퓨터 캐릭터)":"");
+    var note=pendingChar===kind?" (선택 중)":
+      (save.char&&pendingChar===save.char&&cpuKind()===kind?" (컴퓨터 캐릭터)":"");
     el.innerHTML="<b>"+CHAR_NAME[kind]+note+"</b>의 아이템 3개<br>"+
       (CHAR_ITEMS[kind]||[]).map(function(k){
         var d=itemDef(k);

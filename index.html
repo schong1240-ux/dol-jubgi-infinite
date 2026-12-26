@@ -444,6 +444,21 @@
     font-size:15px;font-weight:900;line-height:1.3;padding:3px 8px 0;color:var(--cream);
     text-shadow:0 1px 3px rgba(8,6,18,.95),0 0 14px rgba(8,6,18,.6)}
   .message .sub{display:block;font-size:12.5px;font-weight:700;color:var(--cream-dim)}
+  /* 컴퓨터가 주워 간 뒤 바둑판 위에 잠깐 떴다가 사라지는 알림.
+     아래 안내 줄 대신 판 가운데에 알약으로 보여준다 */
+  .board-note{position:absolute;left:50%;top:50%;z-index:9;pointer-events:none;
+    max-width:92%;box-sizing:border-box;padding:8px 18px;border-radius:999px;
+    text-align:center;word-break:keep-all;letter-spacing:-.5px;
+    font-family:"Jua",sans-serif;font-size:clamp(14px,5.8cqw,22px);line-height:1.25;color:#fff8e8;
+    background:linear-gradient(180deg,rgba(90,58,20,.94),rgba(60,38,14,.94));
+    border:2.5px solid #f2b04a;box-shadow:0 0 26px rgba(242,176,74,.55),0 14px 30px rgba(8,6,18,.55);
+    opacity:0;visibility:hidden;transform:translate(-50%,-50%) scale(.7);
+    transition:transform .22s cubic-bezier(.2,1.5,.4,1),opacity .22s,visibility .22s}
+  .board-note.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+  @media (prefers-reduced-motion:reduce){
+    .board-note{transform:translate(-50%,-50%);transition:opacity .15s,visibility .15s}
+    .board-note.show{transform:translate(-50%,-50%)}
+  }
   .take-row{display:flex;gap:8px;margin-top:3px}
   /* 돌 그림·글자는 버튼 아래쪽에 모아 위쪽을 비워 둔다.
      가운데 위에 오는 '사용함'·'사용 못 함' 표시와 겹치지 않는다. */
@@ -1441,7 +1456,7 @@
 
       <div class="board-zone">
         <div class="remaining-pill"><span class="k">남은 돌</span><span class="n" id="remainNum">4</span></div>
-        <div class="ground" id="ground" role="img" aria-label="가로 아홉 줄 세로 아홉 줄 바둑판"><svg class="board-grid" id="boardGrid" viewBox="0 0 800 800" aria-hidden="true"></svg><div class="stones" id="stones"></div></div>
+        <div class="ground" id="ground" role="img" aria-label="가로 아홉 줄 세로 아홉 줄 바둑판"><svg class="board-grid" id="boardGrid" viewBox="0 0 800 800" aria-hidden="true"></svg><div class="stones" id="stones"></div><div class="board-note" id="boardNote" aria-live="polite"></div></div>
       </div>
 
       <div class="seat seat-player" id="fighterPlayer">
@@ -4173,7 +4188,21 @@
     startTurnTimer(turn);
     if(turn==="cpu"){setCharAct("cpu","act-think");scheduleCpu();}
   }
-  function setMessage(html){$("message").innerHTML="<span>"+html+"</span>";}
+  /* 바둑판 위 알림: 잠깐 보였다가 스스로 사라진다.
+     다른 안내가 아래에 뜨면(setMessage) 판 위 알림은 바로 치운다 */
+  var boardNoteTimer=null;
+  function showBoardNote(text){
+    var note=$("boardNote");
+    note.textContent=text;
+    note.classList.add("show");
+    clearTimeout(boardNoteTimer);
+    boardNoteTimer=setTimeout(function(){note.classList.remove("show");},1600);
+  }
+  function hideBoardNote(){
+    clearTimeout(boardNoteTimer);
+    $("boardNote").classList.remove("show");
+  }
+  function setMessage(html){hideBoardNote();$("message").innerHTML="<span>"+html+"</span>";}
   function updateHud(){
     $("remainNum").textContent=remaining;
     $("basketPlayer").textContent=picked.player;
@@ -4495,9 +4524,9 @@
         setCharAct("cpu","act-think");
         scheduleCpu();
       }else{
-        setMessage("내 차례예요! "+turnSecondsForStage(stageNum)+"초 안에 몇 개 주울까요?<span class='sub'>컴퓨터가 "+n+"개를 주웠어요"+
-          (rule.once?" · 컴퓨터만 "+baseN+"을 다시 못 써요":
-           rule.noRepeat?" · 같은 "+baseN+"개 버튼은 못 골라요":"")+"</span>");
+        /* 아래 안내 줄은 비우고, 컴퓨터가 주운 개수만 바둑판 위에 잠깐 띄운다 */
+        setMessage("");
+        showBoardNote("컴퓨터가 "+n+"개를 주웠어요");
       }
     });
   }
@@ -4525,7 +4554,9 @@
         setCharAct("cpu","act-think");
         scheduleCpu();
       }else{
-        setMessage("내 차례예요! "+turnSecondsForStage(stageNum)+"초 안에 몇 개 주울까요?<span class='sub'>컴퓨터가 패스권을 썼어요</span>");
+        /* 패스권도 같은 방식으로 아래 줄 대신 바둑판 위에 잠깐 띄운다 */
+        setMessage("");
+        showBoardNote("컴퓨터가 패스권을 썼어요");
       }
     },820);
   }

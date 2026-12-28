@@ -246,31 +246,6 @@
   .stage-label small{display:block;font-family:"Noto Sans KR",sans-serif;font-size:9.5px;letter-spacing:-.6px;color:#8a5a20;font-weight:700;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #stageTitle{display:block;overflow:hidden;text-overflow:ellipsis}
-  /* 스테이지 표시 옆에 겹치는 작은 구름: 이 스테이지 컴퓨터 승률.
-     스테이지 표시 자체는 원상태 그대로 두고 구름만 오른쪽 위에 겹친다 */
-  .stage-win-cloud{position:absolute;right:-38px;top:-18px;z-index:5;
-    width:58px;min-height:34px;padding:5px 4px 4px;pointer-events:none;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    background:linear-gradient(180deg,#fffdf4,#e6eef6);border-radius:999px;
-    filter:drop-shadow(0 3px 4px rgba(8,6,18,.4))}
-  .stage-win-cloud::before,.stage-win-cloud::after{content:"";position:absolute;
-    z-index:-1;border-radius:50%;background:linear-gradient(180deg,#fffdf4,#eef3f8)}
-  .stage-win-cloud::before{left:11px;top:-8px;width:23px;height:23px}
-  .stage-win-cloud::after{right:10px;top:-5px;width:16px;height:16px}
-  .stage-win-cloud-label{font-family:"Noto Sans KR",sans-serif;font-size:7.5px;
-    font-weight:900;color:#5a6b80;letter-spacing:-.5px;line-height:1.1;white-space:nowrap}
-  .stage-win-cloud-num{font-family:"Jua",sans-serif;font-size:13px;line-height:1.05;
-    color:#2e4468;font-variant-numeric:tabular-nums}
-  @media (max-width:400px){
-    .stage-win-cloud{right:-34px;top:-18px;width:50px;min-height:31px}
-    .stage-win-cloud-label{font-size:7px}
-    .stage-win-cloud-num{font-size:12px}
-  }
-  @media (max-width:340px){
-    .stage-win-cloud{right:-22px;top:-16px;width:46px;min-height:29px}
-    .stage-win-cloud-label{font-size:6.5px}
-    .stage-win-cloud-num{font-size:11px}
-  }
   /* 아주 좁은 화면에서도 중앙 표시가 양쪽 버튼과 겹치지 않게 줄인다 */
   @media (max-width:340px){
     .game-top .stage-label{font-size:16px;padding:5px 7px 4px}
@@ -384,12 +359,30 @@
   .seat-cpu .seat-info .sub,.seat-player .seat-info .sub{display:inline;margin:0 0 0 4px}
   .seat-cpu.turn .seat-info .sub,.seat-player.turn .seat-info .sub{display:none}
   .seat-cpu .turn-tag,.seat-player .turn-tag{margin:0 0 0 5px;padding:1px 7px;font-size:10.5px;vertical-align:2px}
-  /* 컴퓨터 백돌 옆 컴퓨터 승률: 실제 플레이 승패 누적 기록 기준 */
-  .cpu-win-rate{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;
-    background:rgba(46,68,104,.12);border:1px solid rgba(46,68,104,.35);
-    font-size:11px;font-weight:900;color:#2e4468;white-space:nowrap;vertical-align:1px}
-  .cpu-win-rate-num{font-family:"Jua",sans-serif;font-size:13px;font-weight:400;
-    font-variant-numeric:tabular-nums}
+  /* 컴퓨터 승률은 컴퓨터 백돌 박스 안에 넣지 않는다. 박스는 예전 모양
+     (컴퓨터 백돌 한 줄)으로 돌리고, 승률만 작은 구름으로 빼서
+     박스 왼쪽 상단 모서리에 겹치게 얹는다. 실제 플레이 승패 누적 기록 기준.
+     구름이 박스 안으로 들어오는 부분은 위쪽 테두리까지만이라
+     '컴퓨터' 글자를 가리지 않는다 */
+  .cpu-win-rate{position:absolute;left:-16px;top:-22px;z-index:3;
+    pointer-events:none;
+    width:54px;min-height:34px;padding:5px 4px 4px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#fffdf4,#e6eef6);border-radius:999px;
+    filter:drop-shadow(0 3px 4px rgba(8,6,18,.4));white-space:nowrap}
+  .cpu-win-rate::before,.cpu-win-rate::after{content:"";position:absolute;
+    z-index:-1;border-radius:50%;background:linear-gradient(180deg,#fffdf4,#eef3f8)}
+  .cpu-win-rate::before{left:11px;top:-8px;width:23px;height:23px}
+  .cpu-win-rate::after{right:10px;top:-5px;width:16px;height:16px}
+  .cpu-win-rate-label{font-size:8px;font-weight:900;color:#5a6b80;
+    letter-spacing:-.5px;line-height:1.1}
+  .cpu-win-rate-num{font-family:"Jua",sans-serif;font-size:14px;line-height:1.05;
+    color:#2e4468;font-variant-numeric:tabular-nums}
+  /* 좁은 화면에서는 차례 표시·숫자 칩 때문에 박스가 왼쪽으로 넓어져도
+     구름이 화면 밖으로 나가지 않게 조금만 덜 빼낸다 */
+  @media (max-width:400px){
+    .cpu-win-rate{left:-10px;top:-20px;width:50px;min-height:32px}
+  }
   /* 글자 라벨 없이 숫자 칩만, 정보 칸 여백 가운데에 여유 있게 둔다 */
   .cpu-used{margin-top:7px}
   .cpu-used[hidden]{display:none}
@@ -682,7 +675,18 @@
   .info-char-row{display:flex;gap:9px;align-items:center;padding:7px 10px;margin-bottom:6px;border-radius:14px;
     background:rgba(255,253,244,.68);border:1.5px solid rgba(168,127,62,.45)}
   .info-char-row.mine{outline:2.5px solid #d99a3e;background:linear-gradient(180deg,#fff3d0,#f7e3b2)}
-  .info-char-row .info-char-img{flex:0 0 auto;width:40px;height:52px;object-fit:contain;object-position:bottom}
+  .info-char-row .info-char-wrap{position:relative;flex:0 0 auto;width:40px}
+  .info-char-row .info-char-img{display:block;width:40px;height:52px;object-fit:contain;object-position:bottom}
+  /* 내 캐릭터/컴퓨터 표시는 이름 옆 글자가 아니라 캐릭터 그림 위에 얹는다.
+     모양은 캐릭터 선택 창의 .pick-badge 그대로 작게 가져온다 */
+  .info-char-row .info-char-badge{position:absolute;top:-5px;left:50%;transform:translateX(-50%);z-index:2;
+    padding:1.5px 6px;border-radius:999px;white-space:nowrap;
+    font-family:"Noto Sans KR",sans-serif;font-size:10px;font-weight:900;line-height:1.25;color:#fff8e8;
+    background:linear-gradient(180deg,#eda83e,#c95f10);
+    border:1.5px solid #fdf3da;box-shadow:0 3px 8px rgba(8,6,18,.45);
+    animation:info-badge-pulse 1.3s ease-in-out infinite alternate}
+  .info-char-row .info-char-badge.cpu{background:linear-gradient(180deg,#8a8fa8,#5a5f78)}
+  @keyframes info-badge-pulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.08)}}
   .info-char-row .info-body{flex:1;min-width:0}
   .info-char-items{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
   .info-char-items .side-item-chip{font-size:11.5px}
@@ -1385,7 +1389,7 @@
     .score-plaque::after,.score-twinkle,.score-gain.show .score-gain-num,
     .first-ask,#firstOverlay .first-btn,#firstOverlay .first-btn::after,
     #firstOverlay .first-btn .char-wrap img,.first-item-dot,.char-face.mine,.remaining-pill,
-    .auth-signup-small,.char-pick-btn.selected .char-wrap img,.pick-badge.show,
+    .auth-signup-small,.char-pick-btn.selected .char-wrap img,.pick-badge.show,.info-char-badge,
     .rank-row,.rank-row.r1 .rank-no,.settings-row,.info-row .info-icon{animation:none}
   }
 </style>
@@ -1492,7 +1496,7 @@
         <button class="icon-btn main-icon" id="mainBtnGame" title="메인" aria-label="메인 화면으로 나가기"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3l9 8.2V21h-6.2v-5.6H9.2V21H3z" fill="currentColor"/></svg></button>
         <button class="icon-btn nav-map-icon" id="backBtn" title="지도" aria-label="스테이지 지도로 돌아가기"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
       </div>
-      <div class="stage-label"><span id="stageTitle">스테이지 1</span><small id="stageSub">돌 4개로 시작</small><span class="stage-win-cloud" id="stageWinCloud" aria-label="스테이지 1 컴퓨터 승률, 아직 이 스테이지 승패 기록이 없어요"><span class="stage-win-cloud-label">컴퓨터 승률</span><span class="stage-win-cloud-num" id="stageWinCloudNum">--%</span></span></div>
+      <div class="stage-label"><span id="stageTitle">스테이지 1</span><small id="stageSub">돌 4개로 시작</small></div>
       <div class="game-top-right">
         <button class="icon-btn info-i" id="infoBtnGame" title="규칙·아이템 설명" aria-label="게임 규칙과 아이템 설명 보기" aria-haspopup="dialog" aria-controls="infoOverlay">i</button>
         <button class="icon-btn" id="soundBtnGame" aria-label="소리 켜기/끄기"></button>
@@ -1513,12 +1517,14 @@
         <div class="seat-info">
           <div class="who">컴퓨터</div>
           <div class="sub">백돌</div>
-          <span class="turn-tag">컴퓨터 차례</span><span class="cpu-win-rate" id="cpuWinRate" aria-label="컴퓨터 승률, 아직 승패 기록이 없어요">승률 <span class="cpu-win-rate-num" id="cpuWinRateNum">--%</span></span>
+          <span class="turn-tag">컴퓨터 차례</span>
           <!-- 한 번씩 카드: 컴퓨터가 쓴 숫자는 컴퓨터 쪽에만 표시한다.
                내 버튼의 '사용함'은 내가 쓴 숫자만이다. -->
           <div class="cpu-used" id="cpuUsed" hidden>
             <span class="cpu-used-chips" aria-hidden="true"><span class="cpu-chip" data-cpu-num="1">1</span><span class="cpu-chip" data-cpu-num="2">2</span><span class="cpu-chip" data-cpu-num="3">3</span><span class="cpu-chip" data-cpu-num="4">4</span><span class="cpu-chip" data-cpu-num="5">5</span><span class="cpu-chip" data-cpu-num="6">6</span></span>
           </div>
+          <!-- 승률은 박스 안이 아니라 왼쪽 상단에 겹치는 구름으로만 낸다 -->
+          <span class="cpu-win-rate" id="cpuWinRate" aria-label="컴퓨터 승률, 아직 승패 기록이 없어요"><span class="cpu-win-rate-label">승률</span><span class="cpu-win-rate-num" id="cpuWinRateNum">--%</span></span>
         </div>
         <span class="char-wrap" id="charCpu"></span>
         <div class="bowl-wrap">
@@ -1958,7 +1964,7 @@
     }
     s.wins=Math.max(0,Math.floor(Number(p.wins))||0);
     s.losses=Math.max(0,Math.floor(Number(p.losses))||0);
-    /* 스테이지별 승패 기록: 스테이지 옆 컴퓨터 승률 계산용 */
+    /* 스테이지별 승패 기록: 화면에는 내지 않고 기록으로만 보관한다 */
     if(p.stageRecord&&typeof p.stageRecord==="object"&&!Array.isArray(p.stageRecord)){
       Object.keys(p.stageRecord).forEach(function(k){
         var rec=p.stageRecord[k];
@@ -4236,10 +4242,12 @@
       ALL_CHARS.map(function(kind){
         var mine=playerKind()===kind,isCpu=cpuKind()===kind;
         return '<div class="info-char-row'+(mine?" mine":"")+'">'+
+          '<span class="info-char-wrap">'+
           '<img class="info-char-img" src="'+CHAR_SRC[kind].normal+'" alt="" draggable="false">'+
-          '<div class="info-body"><div class="info-name">'+CHAR_NAME[kind]+
-          (mine?'<span class="info-eff">내 캐릭터</span>':
-           isCpu?'<span class="info-eff">컴퓨터</span>':"")+'</div>'+
+          (mine?'<span class="info-char-badge">내 캐릭터</span>':
+           isCpu?'<span class="info-char-badge cpu">컴퓨터</span>':"")+
+          '</span>'+
+          '<div class="info-body"><div class="info-name">'+CHAR_NAME[kind]+'</div>'+
           '<div class="info-char-items">'+
           (CHAR_ITEMS[kind]||[]).map(function(k){
             var d=itemDef(k);
@@ -5280,24 +5288,19 @@
     var cand=list.filter(function(x){return x.value>=best-0.005;});
     return cand[Math.floor(Math.random()*cand.length)];
   }
-  /* 컴퓨터 승률 표시 두 곳 모두 이론값이 아니라 실제 플레이
-     승패 누적 기록으로 계산한다.
-     - 컴퓨터 백돌 옆: 전체 누적 기록(save.wins·save.losses)
-     - 스테이지 옆 구름: 이 스테이지 누적 기록(save.stageRecord)
-     이기거나 질 때마다 finish에서 두 기록 모두에 넣고 계정/게스트
-     기록과 함께 저장(persist)하므로 다음 게임 시작 때도 이어진다.
+  /* 컴퓨터 승률은 이론값이 아니라 실제 플레이 승패 전체 누적 기록
+     (save.wins·save.losses)으로 계산해 컴퓨터 백돌 박스 왼쪽 상단에
+     겹친 구름에만 낸다. 스테이지 옆에는 승률을 내지 않는다.
+     이기거나 질 때마다 finish에서 기록에 넣고 계정/게스트 기록과
+     함께 저장(persist)하므로 다음 게임 시작 때도 이어진다.
      아직 기록이 없으면 --%로 둔다. */
   var cpuWinRateRecordKey="";
   function updateCpuWinRate(){
     var el=$("cpuWinRate"),num=$("cpuWinRateNum");
-    var cloud=$("stageWinCloud"),cloudNum=$("stageWinCloudNum");
-    if(!el||!num||!cloud||!cloudNum)return;
+    if(!el||!num)return;
     var wins=Math.max(0,Math.floor(Number(save.wins))||0);
     var losses=Math.max(0,Math.floor(Number(save.losses))||0);
-    var rec=(save.stageRecord&&save.stageRecord[stageNum])||{wins:0,losses:0};
-    var stageWins=Math.max(0,Math.floor(Number(rec.wins))||0);
-    var stageLosses=Math.max(0,Math.floor(Number(rec.losses))||0);
-    var key=wins+"|"+losses+"|"+stageNum+"|"+stageWins+"|"+stageLosses;
+    var key=wins+"|"+losses;
     if(key===cpuWinRateRecordKey)return;
     cpuWinRateRecordKey=key;
     var total=wins+losses;
@@ -5309,18 +5312,6 @@
       num.textContent=rate+"%";
       el.setAttribute("aria-label","컴퓨터 승률 "+rate+"퍼센트, 전체 "+
         total+"판 중 컴퓨터 "+losses+"승, 나 "+wins+"승 누적 기록");
-    }
-    var stageTotal=stageWins+stageLosses;
-    if(!stageTotal){
-      cloudNum.textContent="--%";
-      cloud.setAttribute("aria-label","스테이지 "+stageNum+
-        " 컴퓨터 승률, 아직 이 스테이지 승패 기록이 없어요");
-    }else{
-      var stageRate=Math.round(stageLosses/stageTotal*100);
-      cloudNum.textContent=stageRate+"%";
-      cloud.setAttribute("aria-label","스테이지 "+stageNum+" 컴퓨터 승률 "+
-        stageRate+"퍼센트, 이 스테이지 전체 "+stageTotal+"판 중 컴퓨터 "+
-        stageLosses+"승, 나 "+stageWins+"승 누적 기록");
     }
   }
   /* 컴퓨터 숫자 선택: 인간이 남은 아이템을 써서 응수할 것까지

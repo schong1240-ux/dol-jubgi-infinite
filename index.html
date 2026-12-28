@@ -359,29 +359,40 @@
   .seat-cpu .seat-info .sub,.seat-player .seat-info .sub{display:inline;margin:0 0 0 4px}
   .seat-cpu.turn .seat-info .sub,.seat-player.turn .seat-info .sub{display:none}
   .seat-cpu .turn-tag,.seat-player .turn-tag{margin:0 0 0 5px;padding:1px 7px;font-size:10.5px;vertical-align:2px}
-  /* 컴퓨터 승률은 컴퓨터 백돌 박스 안에 넣지 않는다. 박스는 예전 모양
-     (컴퓨터 백돌 한 줄)으로 돌리고, 승률만 작은 구름으로 빼서
-     박스 왼쪽 상단 모서리에 겹치게 얹는다. 실제 플레이 승패 누적 기록 기준.
-     구름이 박스 안으로 들어오는 부분은 위쪽 테두리까지만이라
-     '컴퓨터' 글자를 가리지 않는다 */
-  .cpu-win-rate{position:absolute;left:-16px;top:-22px;z-index:3;
+  /* 승률은 정보 박스 안에 넣지 않는다. 박스는 예전 모양(한 줄)으로 두고,
+     승률만 작은 구름으로 빼서 박스 바깥쪽에 두고 모서리에만 살짝
+     겹치게 얹는다. 컴퓨터 구름은 컴퓨터 백돌 박스 왼쪽 밖에 있어
+     '컴퓨터 백돌' 글자와 위쪽 아이템 칩을 가리지 않고, 내 구름은
+     '나 · 내 차례' 박스 오른쪽 밖에 있어 차례 표시를 가리지 않는다.
+     컴퓨터 승률은 현재 스테이지 기록, 내 승률은 전체 누적 기록 기준이다 */
+  .win-rate-cloud{position:absolute;top:-8px;z-index:3;
     pointer-events:none;
     width:54px;min-height:34px;padding:5px 4px 4px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:linear-gradient(180deg,#fffdf4,#e6eef6);border-radius:999px;
     filter:drop-shadow(0 3px 4px rgba(8,6,18,.4));white-space:nowrap}
-  .cpu-win-rate::before,.cpu-win-rate::after{content:"";position:absolute;
+  .cpu-win-rate{left:-44px}
+  .player-win-rate{right:-44px}
+  .win-rate-cloud::before,.win-rate-cloud::after{content:"";position:absolute;
     z-index:-1;border-radius:50%;background:linear-gradient(180deg,#fffdf4,#eef3f8)}
-  .cpu-win-rate::before{left:11px;top:-8px;width:23px;height:23px}
-  .cpu-win-rate::after{right:10px;top:-5px;width:16px;height:16px}
-  .cpu-win-rate-label{font-size:8px;font-weight:900;color:#5a6b80;
+  .win-rate-cloud::before{left:11px;top:-8px;width:23px;height:23px}
+  .win-rate-cloud::after{right:10px;top:-5px;width:16px;height:16px}
+  .win-rate-label{font-size:8px;font-weight:900;color:#5a6b80;
     letter-spacing:-.5px;line-height:1.1}
-  .cpu-win-rate-num{font-family:"Jua",sans-serif;font-size:14px;line-height:1.05;
+  .win-rate-num{font-family:"Jua",sans-serif;font-size:14px;line-height:1.05;
     color:#2e4468;font-variant-numeric:tabular-nums}
-  /* 좁은 화면에서는 차례 표시·숫자 칩 때문에 박스가 왼쪽으로 넓어져도
+  /* 컴퓨터 차례 표시나 숫자 칩 때문에 박스가 왼쪽으로 넓어지면
+     구름이 화면 밖으로 나가지 않게 화면 왼쪽 끝에서 멈춘다 */
+  .seat-cpu.turn .cpu-win-rate{left:max(-44px,calc(167px - 50vw))}
+  .seat-cpu .seat-info:has(.cpu-used:not([hidden])) .cpu-win-rate{
+    left:max(-44px,calc(179px - 50vw))}
+  /* 좁은 화면에서는 구름을 조금 줄이고, 박스가 화면 끝에 가까워져도
      구름이 화면 밖으로 나가지 않게 조금만 덜 빼낸다 */
   @media (max-width:400px){
-    .cpu-win-rate{left:-10px;top:-20px;width:50px;min-height:32px}
+    .win-rate-cloud{top:-6px;width:50px;min-height:32px}
+    .cpu-win-rate{left:max(-42px,calc(141px - 50vw))}
+    .player-win-rate{right:-42px}
+    .seat-player.turn .player-win-rate{right:max(-42px,calc(127px - 50vw))}
   }
   /* 글자 라벨 없이 숫자 칩만, 정보 칸 여백 가운데에 여유 있게 둔다 */
   .cpu-used{margin-top:7px}
@@ -1523,8 +1534,9 @@
           <div class="cpu-used" id="cpuUsed" hidden>
             <span class="cpu-used-chips" aria-hidden="true"><span class="cpu-chip" data-cpu-num="1">1</span><span class="cpu-chip" data-cpu-num="2">2</span><span class="cpu-chip" data-cpu-num="3">3</span><span class="cpu-chip" data-cpu-num="4">4</span><span class="cpu-chip" data-cpu-num="5">5</span><span class="cpu-chip" data-cpu-num="6">6</span></span>
           </div>
-          <!-- 승률은 박스 안이 아니라 왼쪽 상단에 겹치는 구름으로만 낸다 -->
-          <span class="cpu-win-rate" id="cpuWinRate" aria-label="컴퓨터 승률, 아직 승패 기록이 없어요"><span class="cpu-win-rate-label">승률</span><span class="cpu-win-rate-num" id="cpuWinRateNum">--%</span></span>
+          <!-- 컴퓨터 승률(현재 스테이지 기록)은 박스 안이 아니라
+               박스 왼쪽 바깥에 모서리만 살짝 겹치는 구름으로만 낸다 -->
+          <span class="win-rate-cloud cpu-win-rate" id="cpuWinRate" aria-label="컴퓨터 승률, 이 스테이지 승패 기록이 아직 없어요"><span class="win-rate-label">승률</span><span class="win-rate-num" id="cpuWinRateNum">--%</span></span>
         </div>
         <span class="char-wrap" id="charCpu"></span>
         <div class="bowl-wrap">
@@ -1552,6 +1564,9 @@
           <div class="who">나</div>
           <div class="sub">흑돌</div>
           <span class="turn-tag">내 차례</span>
+          <!-- 내 승률(전체 누적 기록)은 컴퓨터 구름과 같은 모양으로
+               '내 차례' 박스 오른쪽 바깥에 모서리만 살짝 겹치게 낸다 -->
+          <span class="win-rate-cloud player-win-rate" id="playerWinRate" aria-label="내 승률, 아직 승패 기록이 없어요"><span class="win-rate-label">승률</span><span class="win-rate-num" id="playerWinRateNum">--%</span></span>
         </div>
       </div>
 
@@ -1964,7 +1979,7 @@
     }
     s.wins=Math.max(0,Math.floor(Number(p.wins))||0);
     s.losses=Math.max(0,Math.floor(Number(p.losses))||0);
-    /* 스테이지별 승패 기록: 화면에는 내지 않고 기록으로만 보관한다 */
+    /* 스테이지별 승패 기록: 컴퓨터 승률 구름이 현재 스테이지 기록으로 쓴다 */
     if(p.stageRecord&&typeof p.stageRecord==="object"&&!Array.isArray(p.stageRecord)){
       Object.keys(p.stageRecord).forEach(function(k){
         var rec=p.stageRecord[k];
@@ -4515,7 +4530,7 @@
     $("mainBtnGame").disabled=busy;
     $("infoBtnGame").disabled=busy;
     updateItemButtons();
-    updateCpuWinRate();
+    updateWinRates();
     /* 제약만 캐릭터 아래 멘트 안 짧은 한 줄로 낸다 */
     renderConstraint();
     renderMessage();
@@ -5288,30 +5303,46 @@
     var cand=list.filter(function(x){return x.value>=best-0.005;});
     return cand[Math.floor(Math.random()*cand.length)];
   }
-  /* 컴퓨터 승률은 이론값이 아니라 실제 플레이 승패 전체 누적 기록
-     (save.wins·save.losses)으로 계산해 컴퓨터 백돌 박스 왼쪽 상단에
-     겹친 구름에만 낸다. 스테이지 옆에는 승률을 내지 않는다.
+  /* 승률은 이론값이 아니라 실제 플레이 승패 기록으로 계산해 구름에만 낸다.
+     컴퓨터 승률은 현재 스테이지 기록(save.stageRecord[stageNum]) 기준이고,
+     내 승률은 전체 누적 기록(save.wins·save.losses) 기준이다.
      이기거나 질 때마다 finish에서 기록에 넣고 계정/게스트 기록과
      함께 저장(persist)하므로 다음 게임 시작 때도 이어진다.
      아직 기록이 없으면 --%로 둔다. */
-  var cpuWinRateRecordKey="";
-  function updateCpuWinRate(){
-    var el=$("cpuWinRate"),num=$("cpuWinRateNum");
-    if(!el||!num)return;
+  var winRateRecordKey="";
+  function updateWinRates(){
+    var cpuEl=$("cpuWinRate"),cpuNum=$("cpuWinRateNum");
+    var myEl=$("playerWinRate"),myNum=$("playerWinRateNum");
+    if(!cpuEl||!cpuNum||!myEl||!myNum)return;
     var wins=Math.max(0,Math.floor(Number(save.wins))||0);
     var losses=Math.max(0,Math.floor(Number(save.losses))||0);
-    var key=wins+"|"+losses;
-    if(key===cpuWinRateRecordKey)return;
-    cpuWinRateRecordKey=key;
+    var stageRec=(save.stageRecord&&typeof save.stageRecord==="object"&&
+      !Array.isArray(save.stageRecord))?save.stageRecord[stageNum]:null;
+    var stageWins=stageRec?Math.max(0,Math.floor(Number(stageRec.wins))||0):0;
+    var stageLosses=stageRec?Math.max(0,Math.floor(Number(stageRec.losses))||0):0;
+    var key=stageNum+"|"+stageWins+"|"+stageLosses+"|"+wins+"|"+losses;
+    if(key===winRateRecordKey)return;
+    winRateRecordKey=key;
+    var stageTotal=stageWins+stageLosses;
+    if(!stageTotal){
+      cpuNum.textContent="--%";
+      cpuEl.setAttribute("aria-label","컴퓨터 승률, 이 스테이지 승패 기록이 아직 없어요");
+    }else{
+      var cpuRate=Math.round(stageLosses/stageTotal*100);
+      cpuNum.textContent=cpuRate+"%";
+      cpuEl.setAttribute("aria-label","컴퓨터 승률 "+cpuRate+"퍼센트, 스테이지 "+
+        stageNum+"에서 "+stageTotal+"판 중 컴퓨터 "+stageLosses+"승, 나 "+
+        stageWins+"승 기록");
+    }
     var total=wins+losses;
     if(!total){
-      num.textContent="--%";
-      el.setAttribute("aria-label","컴퓨터 승률, 아직 승패 기록이 없어요");
+      myNum.textContent="--%";
+      myEl.setAttribute("aria-label","내 승률, 아직 승패 기록이 없어요");
     }else{
-      var rate=Math.round(losses/total*100);
-      num.textContent=rate+"%";
-      el.setAttribute("aria-label","컴퓨터 승률 "+rate+"퍼센트, 전체 "+
-        total+"판 중 컴퓨터 "+losses+"승, 나 "+wins+"승 누적 기록");
+      var myRate=Math.round(wins/total*100);
+      myNum.textContent=myRate+"%";
+      myEl.setAttribute("aria-label","내 승률 "+myRate+"퍼센트, 전체 "+
+        total+"판 중 나 "+wins+"승, 컴퓨터 "+losses+"승 누적 기록");
     }
   }
   /* 컴퓨터 숫자 선택: 인간이 남은 아이템을 써서 응수할 것까지
@@ -5479,7 +5510,7 @@
     if(playerWon){save.loseStreakStage=0;save.loseStreakCount=0;}
     else if(save.loseStreakStage===stageNum)save.loseStreakCount++;
     else{save.loseStreakStage=stageNum;save.loseStreakCount=1;}
-    persist();renderHome();updateCpuWinRate();
+    persist();renderHome();updateWinRates();
     /* 게임이 끝났으니, 결과 팝업을 보고 나갈 때 전면 광고 차례가 된다
        (광고가 꺼져 있는 지금은 아무것도 뜨지 않는다) */
     resultAdPending=true;
